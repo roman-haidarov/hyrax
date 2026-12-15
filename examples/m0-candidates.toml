@@ -1,0 +1,18 @@
+[policy]
+host_readonly = false
+
+[providers.claude]
+binary = "claude"
+version = ""
+
+[providers.codex]
+binary = "codex"
+version = ""
+
+[providers.grok]
+binary = "grok"
+version = ""
+read_tools = []
+
+[redaction]
+env = []

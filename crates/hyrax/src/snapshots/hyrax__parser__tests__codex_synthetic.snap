@@ -1,0 +1,22 @@
+---
+source: crates/hyrax/src/parser.rs
+expression: out
+---
+{
+  "session_id": "synthetic-thread",
+  "actual_model": null,
+  "final_message": "{\"status\":\"done\",\"summary\":\"Проверка ✓\",\"decisions\":[],\"requests\":[],\"canary\":\"SYNTHETIC-CANARY\"}",
+  "structured": {
+    "canary": "SYNTHETIC-CANARY",
+    "decisions": [],
+    "requests": [],
+    "status": "done",
+    "summary": "Проверка ✓"
+  },
+  "usage": {
+    "input_tokens": 12,
+    "output_tokens": 8
+  },
+  "terminal_success": true,
+  "events": 3
+}

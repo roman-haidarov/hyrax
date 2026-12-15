@@ -1,0 +1,78 @@
+[limits]
+workers           = 2
+attempt_timeout   = "45m"
+stall_timeout     = "10m"
+max_attempts      = 3
+max_infra_retries = 3
+run_budget        = "6h"
+deadline_reserve  = "15m"
+max_log_mib       = 50
+run_disk_quota    = "1GiB"
+keep_failed       = 10
+keep_completed    = 10
+max_replans       = 2
+max_card_files    = 15
+max_cards         = 200
+max_model_calls   = 500
+tokio_workers     = 2
+max_blocking_jobs = 2
+workspace_quota   = "10GiB"
+retained_quota    = "30GiB"
+min_free_space    = "5GiB"
+
+[policy]
+durability               = "full"
+host_readonly            = false
+allow_same_vendor_review = false
+
+[providers.claude]
+binary = "claude"
+version = "2.1.346"
+max_concurrent = 1
+
+[providers.codex]
+binary = "codex"
+version = "0.177.3"
+max_concurrent = 2
+
+[providers.grok]
+binary = "grok"
+channel = "unified"
+version = "2.0.15"
+max_concurrent = 1
+read_tools = []
+
+[roles.planner]
+use = [{ provider = "claude", model = "claude-fable-5-2", effort = "high" }]
+
+[roles.plan_reviewer]
+rule = "other-vendor"
+use = [{ provider = "codex",  model = "gpt-6.3-astra",    effort = "high" }]
+
+[roles.implementer]
+use = [{ provider = "codex",  model = "gpt-6.3-astra",    effort = "high" },
+       { provider = "claude", model = "claude-fable-5-2", effort = "medium" }]
+
+[roles.reviewer]
+rule = "other-vendor"
+use = [{ provider = "claude", model = "claude-fable-5-2", effort = "high" },
+       { provider = "codex",  model = "gpt-6.3-astra",    effort = "high" }]
+
+[roles.scanner]
+use = [{ provider = "grok",   model = "grok-4.7",         effort = "xhigh" },
+       { provider = "codex",  model = "gpt-6.3-astra",    effort = "high" },
+       { provider = "claude", model = "claude-fable-5-2", effort = "medium" }]
+
+[roles.aggregator]
+use = [{ provider = "codex", model = "gpt-6.3-astra", effort = "high" }]
+
+[roles.verifier]
+use = [{ provider = "claude", model = "claude-fable-5-2", effort = "high" },
+       { provider = "codex", model = "gpt-6.3-astra", effort = "high" }]
+
+[roles.judge]
+use = [{ provider = "claude", model = "claude-fable-5-2", effort = "high" },
+       { provider = "codex", model = "gpt-6.3-astra", effort = "high" }]
+
+[audit]
+scan_fanout = 2

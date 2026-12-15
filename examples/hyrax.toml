@@ -1,0 +1,35 @@
+base_branch      = "main"
+protected_paths  = ["Gemfile.lock", "db/migrate/**", ".github/**", "spec/acceptance/**"]
+egress_allow     = ["rubygems.org"]
+workspace        = "clone"
+full_suite_every = 1
+
+[resources]
+port_range        = [41000, 41999]
+database_template = "postgres://localhost/{db}"
+
+[gates]
+setup = "setup"
+fast  = "fast"
+full  = "full"
+lint  = "lint"
+
+[checks.setup]
+argv = ["bundle", "install"]
+timeout = "10m"
+
+[checks.fast]
+argv = ["make", "test-fast"]
+timeout = "5m"
+
+[checks.full]
+argv = ["make", "test"]
+timeout = "30m"
+
+[checks.lint]
+argv = ["make", "lint"]
+timeout = "5m"
+
+[checks.unit]
+argv = ["bundle", "exec", "rspec"]
+timeout = "10m"

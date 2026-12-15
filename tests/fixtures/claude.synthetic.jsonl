@@ -1,0 +1,2 @@
+{"type":"system","session_id":"synthetic-session","model":"claude-synthetic"}
+{"type":"result","subtype":"success","is_error":false,"result":"{\"status\":\"done\",\"summary\":\"synthetic\",\"decisions\":[],\"requests\":[],\"canary\":\"SYNTHETIC-CANARY\"}"}

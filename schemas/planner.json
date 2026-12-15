@@ -1,0 +1,93 @@
+{
+  "$defs": {
+    "Area": {
+      "additionalProperties": false,
+      "properties": {
+        "critical": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "paths": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "problem_classes": {
+          "items": {
+            "$ref": "#/$defs/Category"
+          },
+          "type": "array"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "paths",
+        "problem_classes",
+        "critical"
+      ],
+      "type": "object"
+    },
+    "Category": {
+      "enum": [
+        "security",
+        "concurrency",
+        "correctness",
+        "performance",
+        "memory",
+        "maintainability"
+      ],
+      "type": "string"
+    },
+    "Status": {
+      "enum": [
+        "done",
+        "blocked"
+      ],
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "areas": {
+      "items": {
+        "$ref": "#/$defs/Area"
+      },
+      "type": "array"
+    },
+    "decisions": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "requests": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "status": {
+      "$ref": "#/$defs/Status"
+    },
+    "summary": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "status",
+    "summary",
+    "decisions",
+    "requests",
+    "areas"
+  ],
+  "title": "MapOutput",
+  "type": "object"
+}

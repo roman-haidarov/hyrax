@@ -1,0 +1,3 @@
+{"type":"system","session_id":"synthetic-session","model":"grok-synthetic"}
+{"type":"readToolCall","path":"AGENTS.md"}
+{"type":"result","subtype":"success","is_error":false,"result":"{\"status\":\"done\",\"summary\":\"synthetic\",\"decisions\":[],\"requests\":[],\"canary\":\"SYNTHETIC-CANARY\"}"}

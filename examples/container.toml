@@ -1,0 +1,38 @@
+# A configuration for live audits with the container profile and, optionally, the host
+# profile. Copy to ~/.config/hyrax/config.toml, set each provider's model, and adjust the
+# versions to what `--version` prints inside your image. See docs/container-setup.md.
+
+[policy]
+host_readonly = false   # true allows `--profile host-readonly` (trusted repositories only)
+
+[container]
+network = "egress"
+egress_image = "hyrax-egress:local"
+egress_uplink = "bridge"
+
+[providers.claude]
+binary = "claude"
+version = "2.1.346"
+
+[providers.claude.container]
+image = "hyrax-worker:local"
+binary = "/usr/local/bin/claude"
+secret_env = { CLAUDE_CODE_OAUTH_TOKEN = "~/.config/hyrax/claude-oauth-token" }
+
+[providers.codex]
+binary = "codex"
+version = "0.177.3"
+
+[providers.codex.container]
+image = "hyrax-worker:local"
+binary = "/usr/local/bin/codex"
+mounts = [{ source = "/Users/you/.codex/auth.json", target = "/home/hyrax/.codex/auth.json" }]
+
+[providers.grok]
+binary = "grok"
+# read_tools = ["read_file", "grep", "list_dir"]   # the documented default
+
+[providers.grok.container]
+image = "hyrax-worker:local"
+binary = "/usr/local/bin/grok"
+# secret_env = { XAI_API_KEY = "~/.config/hyrax/xai-api-key" }

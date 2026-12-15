@@ -1,0 +1,6 @@
+/target/
+/perf/results/local/
+*.profraw
+*.profdata
+*.dSYM/
+.DS_Store

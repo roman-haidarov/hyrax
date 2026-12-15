@@ -1,0 +1,57 @@
+[workspace]
+members = ["crates/hyrax", "crates/hyrax-fakecli", "xtask"]
+default-members = ["crates/hyrax"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[workspace.dependencies]
+tokio = { version = "=1.54.2", default-features = false, features = ["rt", "rt-multi-thread", "process", "io-util", "io-std", "time", "signal", "sync", "macros", "fs"] }
+tokio-util = { version = "=0.7.20", default-features = false, features = ["rt"] }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+toml = "=0.9.8"
+clap = { version = "=4.5.51", features = ["derive"] }
+schemars = "=1.0.4"
+jsonschema = { version = "=0.33.0", default-features = false }
+thiserror = "=2.0.21"
+rusqlite = { version = "=0.44.0", features = ["bundled"] }
+rustix = { version = "=1.1.6", features = ["process", "system", "fs", "stdio", "event"] }
+libproc = "=0.14.11"
+sysctl = "=0.6.0"
+sha2 = "=0.10.9"
+time = { version = "=0.3.55", features = ["formatting", "parsing", "macros"] }
+unicode-normalization = "=0.1.25"
+aho-corasick = "=1.1.5"
+tempfile = "=3.23.0"
+proptest = "=1.9.0"
+assert_cmd = "=2.1.1"
+insta = { version = "=1.43.2", features = ["json"] }
+snapbox = "=0.6.21"
+criterion = "=0.7.0"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "unwind"
+
+[profile.profiling]
+inherits = "release"
+debug = 2
+strip = "none"
+
+[profile.small]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+strip = "symbols"

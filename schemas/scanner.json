@@ -1,0 +1,114 @@
+{
+  "$defs": {
+    "Category": {
+      "enum": [
+        "security",
+        "concurrency",
+        "correctness",
+        "performance",
+        "memory",
+        "maintainability"
+      ],
+      "type": "string"
+    },
+    "ScanFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "$ref": "#/$defs/Category"
+        },
+        "evidence": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line_end": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "line_start": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "reasoning": {
+          "type": "string"
+        },
+        "reproduction_idea": {
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "category",
+        "severity",
+        "file",
+        "line_start",
+        "line_end",
+        "evidence",
+        "reasoning",
+        "reproduction_idea"
+      ],
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low"
+      ],
+      "type": "string"
+    },
+    "Status": {
+      "enum": [
+        "done",
+        "blocked"
+      ],
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "decisions": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/ScanFinding"
+      },
+      "type": "array"
+    },
+    "requests": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "status": {
+      "$ref": "#/$defs/Status"
+    },
+    "summary": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "status",
+    "summary",
+    "decisions",
+    "requests",
+    "findings"
+  ],
+  "title": "ScanOutput",
+  "type": "object"
+}

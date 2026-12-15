@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CanaryAnswer",
+  "type": "object",
+  "properties": {
+    "canary": {
+      "type": "string"
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "requests": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "status": {
+      "$ref": "#/$defs/CanaryStatus"
+    },
+    "summary": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "summary",
+    "decisions",
+    "requests",
+    "canary"
+  ],
+  "$defs": {
+    "CanaryStatus": {
+      "type": "string",
+      "enum": [
+        "done",
+        "blocked"
+      ]
+    }
+  }
+}

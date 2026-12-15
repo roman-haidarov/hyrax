@@ -1,0 +1,46 @@
+[package]
+name = "hyrax"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[features]
+test-support = []
+
+[dependencies]
+tokio.workspace = true
+tokio-util.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+clap.workspace = true
+schemars.workspace = true
+jsonschema.workspace = true
+thiserror.workspace = true
+rusqlite.workspace = true
+rustix.workspace = true
+sha2.workspace = true
+time.workspace = true
+unicode-normalization.workspace = true
+aho-corasick.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libproc.workspace = true
+sysctl.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+proptest.workspace = true
+assert_cmd.workspace = true
+insta.workspace = true
+snapbox.workspace = true
+criterion.workspace = true
+
+[[bench]]
+name = "parser"
+harness = false
+
+[lints]
+workspace = true

@@ -1,0 +1,68 @@
+{
+  "$defs": {
+    "Status": {
+      "enum": [
+        "done",
+        "blocked"
+      ],
+      "type": "string"
+    },
+    "Verdict": {
+      "enum": [
+        "supported",
+        "refuted",
+        "inconclusive"
+      ],
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "code_path": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "decisions": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "evidence": {
+      "type": "string"
+    },
+    "reasoning": {
+      "type": "string"
+    },
+    "requests": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "status": {
+      "$ref": "#/$defs/Status"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "verdict": {
+      "$ref": "#/$defs/Verdict"
+    }
+  },
+  "required": [
+    "status",
+    "summary",
+    "decisions",
+    "requests",
+    "verdict",
+    "code_path",
+    "evidence",
+    "reasoning"
+  ],
+  "title": "VerifyOutput",
+  "type": "object"
+}
