@@ -1,4 +1,10 @@
-<p align="center"><img src="docs/assets/hyrax-logo.svg" alt="Hyrax logo: a rock hyrax sitting on a rock" width="480"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hyrax-logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/hyrax-logo.svg">
+    <img src="docs/assets/hyrax-logo.svg" width="560" alt="Hyrax — read-only audit &amp; review. too cool to write.">
+  </picture>
+</p>
 
 # Hyrax
 
