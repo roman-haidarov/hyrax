@@ -31,9 +31,17 @@ macro_rules! say_raw {
     }};
 }
 
+const MASCOT: &str = r"      _   _
+     ( )_( )______
+    /  o          `\
+   <_,  .            )
+     `--'\__)___.--'
+  ^^^^^^^^^^^^^^^^^^^^^^";
+
 #[derive(Parser)]
 #[command(
     name = "hyrax",
+    before_help = MASCOT,
     about = "Hyrax: analysis-only multi-agent audit and review of a local Git repository (0.1.0: audit, review).",
     disable_version_flag = true
 )]

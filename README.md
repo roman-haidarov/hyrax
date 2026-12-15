@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/assets/hyrax-logo.svg" alt="Hyrax logo: a rock hyrax sitting on a rock" width="480"></p>
+
 # Hyrax
 
 Rust CLI for read-only `audit` and `review` with Claude Code, Codex, and Grok. Version 0.1.0.

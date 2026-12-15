@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="t">
+  <title id="t">Hyrax mascot: a rock hyrax in oversized sunglasses</title>
+  <rect width="256" height="256" rx="56" fill="#F4E9D8"/>
+  <path d="M30 214 Q44 176 92 172 L172 168 Q216 172 228 214 Z" fill="#8C8F96"/>
+  <path d="M30 214 Q44 176 92 172 L120 171 Q84 188 74 214 Z" fill="#A4A7AD"/>
+  <path d="M56 180 Q54 112 120 100 Q200 92 226 150 Q236 190 196 196 L84 198 Q58 196 56 180 Z" fill="#5E432D"/>
+  <path d="M96 190 Q110 160 160 158 Q204 160 210 190 Z" fill="#7A5A3F"/>
+  <ellipse cx="96" cy="194" rx="16" ry="8" fill="#3E2C1E"/>
+  <ellipse cx="172" cy="196" rx="16" ry="8" fill="#3E2C1E"/>
+  <ellipse cx="96" cy="128" rx="52" ry="44" fill="#6B4E36"/>
+  <circle cx="124" cy="86" r="11" fill="#5E432D"/>
+  <circle cx="124" cy="86" r="5" fill="#B08A68"/>
+  <ellipse cx="60" cy="152" rx="26" ry="19" fill="#7A5A3F"/>
+  <ellipse cx="42" cy="150" rx="8" ry="6" fill="#241810"/>
+  <path d="M40 162 Q50 168 62 162" stroke="#241810" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  <path d="M47 164 Q46 180 54 180 Q61 179 59 164 Z" fill="#EE8A95"/>
+  <path d="M53 166 L53 174" stroke="#C96672" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M172 102 L218 112" stroke="#111111" stroke-width="7" stroke-linecap="round"/>
+  <path d="M20 100 L100 98 Q102 122 92 136 Q74 146 48 140 Q26 132 20 100 Z" fill="#161616"/>
+  <path d="M108 98 L178 96 Q180 118 170 132 Q152 142 128 136 Q110 128 108 98 Z" fill="#161616"/>
+  <rect x="16" y="92" width="166" height="12" rx="5" fill="#111111"/>
+  <path d="M30 112 L92 110" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.35"/>
+  <path d="M118 110 L170 108" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.35"/>
+  <path d="M36 120 L60 119" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.25"/>
+  <rect x="24" y="210" width="208" height="12" rx="6" fill="#6E7178"/>
+</svg>
