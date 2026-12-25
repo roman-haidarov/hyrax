@@ -143,6 +143,14 @@ pub fn looks_like_credential(data: &[u8]) -> Option<&'static str> {
     best.map(|row| CREDENTIALS[row].2)
 }
 
+/// Plain `fsync`. On macOS `sync_all` is `F_FULLFSYNC`, which drains the whole drive queue and
+/// is far too slow for every file. One such call also persists all data that was passed to
+/// `fsync` on the same device before it, so `materialize` ends with a single full flush.
+fn flush(file: &std::fs::File) -> Result<()> {
+    rustix::fs::fsync(file).map_err(std::io::Error::from)?;
+    Ok(())
+}
+
 pub fn materialize(repo: &Path, commit: &str, dest: &Path, limits: &Limits) -> Result<Manifest> {
     if std::fs::symlink_metadata(dest).is_ok() {
         return Err(Error::Policy("snapshot destination already exists".into()));
@@ -294,7 +302,7 @@ pub fn materialize(repo: &Path, commit: &str, dest: &Path, limits: &Limits) -> R
         use std::io::Write;
         file.write_all(&data)?;
         file.set_permissions(std::fs::Permissions::from_mode(*mode))?;
-        file.sync_all()?;
+        flush(&file)?;
         drop(file);
         entries.push(ManifestEntry {
             path: path.clone(),
@@ -306,9 +314,10 @@ pub fn materialize(repo: &Path, commit: &str, dest: &Path, limits: &Limits) -> R
     })?;
     for dir in dirs.iter().rev() {
         std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o555))?;
-        std::fs::File::open(dir)?.sync_all()?;
+        flush(&std::fs::File::open(dir)?)?;
     }
     std::fs::set_permissions(dest, std::fs::Permissions::from_mode(0o555))?;
+    // Must stay a full flush: it makes everything passed to `flush` above durable.
     std::fs::File::open(dest)?.sync_all()?;
     entries.sort_by(|a, b| a.path.cmp(&b.path));
     omitted.sort_by(|a, b| a.path.cmp(&b.path));
