@@ -6,6 +6,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build-mac-arm:
     runs-on: macos-15
@@ -32,7 +35,9 @@ jobs:
   correctness:
     strategy:
       matrix:
-        os: [ubuntu-24.04, macos-15]
+        # macOS arm64 runners queue for a long time: run these tests locally before a
+        # release, or start this workflow by hand.
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-24.04", "macos-15"]' || '["ubuntu-24.04"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
