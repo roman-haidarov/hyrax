@@ -1,0 +1,87 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref_name }}
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  TAG: ${{ github.ref_name }}
+jobs:
+  draft:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Check source and pin the installer to this tag
+        run: |
+          python3 -B scripts/package.py --check
+          python3 -B scripts/release.py installer --repo "$GH_REPO" --tag "$TAG" --output dist
+      - name: Create the draft, never touching a published release
+        run: |
+          if state=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null); then
+            test "$state" = true
+          else
+            gh release create "$TAG" --draft --verify-tag --title "$TAG" --generate-notes
+          fi
+          gh release upload "$TAG" dist/install.sh --clobber
+
+  build:
+    needs: draft
+    permissions:
+      contents: write
+    strategy:
+      matrix:
+        include:
+          - { os: macos-15, target: aarch64-apple-darwin }
+          - { os: macos-15-intel, target: x86_64-apple-darwin }
+          - { os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu }
+          - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu }
+    runs-on: ${{ matrix.os }}
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Toolchain
+        run: rustup toolchain install 1.100.1 --profile minimal
+      - name: Build
+        env:
+          HYRAX_BUILD_SHA: ${{ github.sha }}
+        run: |
+          cargo build --locked --release --bin hyrax --target "$TARGET"
+          test "$("target/$TARGET/release/hyrax" version)" = "hyrax ${TAG#v} ($GITHUB_SHA)"
+      - name: Upload to the draft
+        run: |
+          python3 -B scripts/release.py archive --binary "target/$TARGET/release/hyrax" --target "$TARGET" --output dist
+          gh release upload "$TAG" dist/* --clobber
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify every file, then publish
+        run: |
+          gh release download "$TAG" --dir dist
+          python3 -B scripts/release.py verify dist
+          gh release edit "$TAG" --draft=false --latest
+
+  install:
+    needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, ubuntu-22.04-arm, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Install with the published command
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors -o install.sh "https://github.com/$GH_REPO/releases/download/$TAG/install.sh"
+          sh install.sh
+          test "$("$HOME/.local/bin/hyrax" version)" = "hyrax ${TAG#v} ($GITHUB_SHA)"
