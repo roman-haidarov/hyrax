@@ -77,6 +77,10 @@ binary = "/usr/local/bin/codex"
 mounts = [{ source = "/Users/you/.codex/auth.json", target = "/home/hyrax/.codex/auth.json" }]
 ```
 
+`effort` reaches Claude and Grok as `--effort` and Codex as `-c model_reasoning_effort="..."`
+(checked offline with Codex 0.177.3). An `effort_profiles` entry for that level makes Codex use
+`--profile` instead. If the CLI advertises no way to set it, the run log has an `adapter_note`.
+
 Egress allowlists default to `api.anthropic.com` (Claude), `ab.chatgpt.com`, `chatgpt.com`,
 `auth.openai.com` and `api.openai.com` (Codex), and `api.x.ai`, `auth.x.ai`,
 `cli-chat-proxy.grok.com` (Grok). Every refused host is logged; doctor's

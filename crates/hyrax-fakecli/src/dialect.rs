@@ -94,7 +94,7 @@ fn help(d: Dialect) -> &'static str {
             "Usage: claude [options] [prompt]\n  -p, --print  --output-format <text|json|stream-json>  --verbose  --tools <list>\n  --settings <file>  --setting-sources <list>  --strict-mcp-config  --mcp-config <file>\n  --json-schema <schema>  --model <model>  --effort <level>  --restricted  --permission-prompts <target>\n(synthetic hyrax-fakecli dialect)"
         }
         Dialect::Codex => {
-            "Usage: codex exec [OPTIONS] [PROMPT]\n  --json  --sandbox <read-only|workspace-write>  --skip-git-repo-check\n  --output-schema <FILE>  --model <MODEL>  --profile <NAME>\n  --ignore-user-config  --ignore-rules  --ephemeral\n(synthetic hyrax-fakecli dialect)"
+            "Usage: codex exec [OPTIONS] [PROMPT]\n  --json  --sandbox <read-only|workspace-write>  --skip-git-repo-check\n  --output-schema <FILE>  --model <MODEL>  --profile <NAME>\n  -c, --config <key=value>  --ignore-user-config  --ignore-rules  --ephemeral\n(synthetic hyrax-fakecli dialect)"
         }
         Dialect::Grok => {
             "Usage: grok [options]\n  --prompt-file <path>  --output-format <plain|json|streaming-json|streaming-messages-json>  --tools <tools>  --disallowed-tools <tools>  --model <model>  --effort <level>\n  --no-subagents  --disable-web-search  --no-memory  --json-schema <schema>\n(synthetic hyrax-fakecli dialect)"

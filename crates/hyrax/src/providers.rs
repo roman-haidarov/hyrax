@@ -259,8 +259,14 @@ impl Provider for HeadlessProvider {
                         Some(profile) if r.help.contains("--profile") => {
                             a.extend(["--profile".into(), profile.into()]);
                         }
+                        None if r.help.contains("--config <") => {
+                            a.extend([
+                                "-c".into(),
+                                format!("model_reasoning_effort=\"{effort}\"").into(),
+                            ]);
+                        }
                         _ => notes.push(format!(
-                            "codex effort {effort} not applied: no verified config profile mapping"
+                            "codex effort {effort} not applied: neither a usable profile nor --config is advertised"
                         )),
                     }
                 }
@@ -486,6 +492,32 @@ mod tests {
         for flag in ["--ignore-user-config", "--ignore-rules", "--ephemeral"] {
             assert!(inv.spec.args.iter().any(|a| a == flag));
         }
+    }
+    #[test]
+    fn codex_effort_uses_the_config_override_unless_a_profile_is_mapped() {
+        let base = "--json --sandbox --output-schema --model --skip-git-repo-check --ignore-user-config --ignore-rules --ephemeral --strict-config";
+        let build = |r: &Request| HeadlessProvider(ProviderName::Codex).command(r).unwrap();
+        let has = |inv: &Invocation, pair: [&str; 2]| inv.spec.args.windows(2).any(|w| w == pair);
+        let override_arg = ["-c", "model_reasoning_effort=\"high\""];
+
+        let help = format!("{base} --profile <NAME> -c, --config <key=value>");
+        let mut r = request(Profile::ContainerReadonly, &help);
+        let inv = build(&r);
+        assert!(has(&inv, override_arg));
+        assert!(inv.notes.is_empty());
+        assert_eq!(inv.spec.args.last().unwrap(), "-");
+
+        r.effort_profiles.insert("high".into(), "deep".into());
+        let inv = build(&r);
+        assert!(has(&inv, ["--profile", "deep"]));
+        assert!(!has(&inv, override_arg));
+
+        r.effort = None;
+        assert!(!build(&r).spec.args.iter().any(|a| a == "-c"));
+
+        let inv = build(&request(Profile::ContainerReadonly, base));
+        assert!(!has(&inv, override_arg));
+        assert!(inv.notes.iter().any(|n| n.contains("not applied")));
     }
     #[test]
     fn read_only_commands_use_advertised_restrictions() {
