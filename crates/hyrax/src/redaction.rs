@@ -136,6 +136,13 @@ mod tests {
         assert_eq!(out, b"[REDACTED] [REDACTED]");
     }
     #[test]
+    fn contains_reports_only_configured_secrets() {
+        let patterns = vec![b"PRIVATE-TOKEN-123".to_vec(), Vec::new()];
+        assert!(contains(b"key=PRIVATE-TOKEN-123;", &patterns));
+        assert!(!contains(b"key=PRIVATE-TOKEN-12;", &patterns));
+        assert!(!contains(b"anything", &[]));
+    }
+    #[test]
     fn json_reuses_the_same_match_policy_for_every_string() {
         let value = serde_json::json!({"items": ["secret-long", "secret", "safe"]});
         let patterns = vec![b"secret".to_vec(), b"secret-long".to_vec()];

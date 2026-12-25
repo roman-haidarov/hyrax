@@ -72,63 +72,75 @@ pub fn is_secret_path(path: &str, extra: &[String]) -> bool {
         || extra.iter().any(|g| glob_match(g, path))
 }
 
+/// Prefix, minimum token length after it, and what it is. Earlier rows win.
+const CREDENTIALS: [(&[u8], usize, &str); 13] = [
+    (b"-----BEGIN ", 0, "private key block"),
+    (b"AKIA", 16, "AWS access key ID"),
+    (b"ghp_", 30, "GitHub token"),
+    (b"gho_", 30, "GitHub token"),
+    (b"ghs_", 30, "GitHub token"),
+    (b"github_pat_", 40, "GitHub token"),
+    (b"xoxb-", 20, "Slack token"),
+    (b"xoxp-", 20, "Slack token"),
+    (b"sk-ant-", 30, "Anthropic API key"),
+    (b"sk-proj-", 30, "OpenAI API key"),
+    (b"xai-", 40, "xAI API key"),
+    (b"AIza", 35, "Google API key"),
+    (b"glpat-", 20, "GitLab token"),
+];
+
 pub fn looks_like_credential(data: &[u8]) -> Option<&'static str> {
-    fn find<'a>(h: &'a [u8], n: &'a [u8]) -> impl Iterator<Item = usize> + 'a {
-        h.windows(n.len())
-            .enumerate()
-            .filter(move |(_, w)| *w == n)
-            .map(|(i, _)| i)
-    }
-    fn run_len(h: &[u8], from: usize, ok: impl Fn(u8) -> bool) -> usize {
-        h[from.min(h.len())..]
-            .iter()
-            .take_while(|b| ok(**b))
-            .count()
-    }
-    let token = |b: u8| b.is_ascii_alphanumeric() || b == b'_' || b == b'-';
+    static FINDER: std::sync::LazyLock<aho_corasick::AhoCorasick> =
+        std::sync::LazyLock::new(|| {
+            aho_corasick::AhoCorasick::new(CREDENTIALS.iter().map(|c| c.0))
+                .expect("static credential prefixes build")
+        });
     if data.len() > 64 * 1024 * 1024 {
         return Some("credential scan size limit exceeded");
     }
-    for at in find(data, b"-----BEGIN ") {
-        let line_end = data[at..]
+    let run_len = |from: usize, ok: fn(u8) -> bool| {
+        data[from.min(data.len())..]
             .iter()
-            .position(|b| *b == b'\n')
-            .map_or(data.len(), |p| at + p);
-        if find(&data[at..line_end], b"PRIVATE KEY-----")
-            .next()
-            .is_some()
-        {
-            return Some("private key block");
+            .take_while(|b| ok(**b))
+            .count()
+    };
+    let mut best: Option<usize> = None;
+    // End of the last line searched for a key block: a later marker in that line has less
+    // text after it, so searching again cannot succeed and would make the scan quadratic.
+    let mut searched = 0;
+    for found in FINDER.find_overlapping_iter(data) {
+        let row = found.pattern().as_usize();
+        if best.is_some_and(|b| row >= b) {
+            continue;
         }
-    }
-    for at in find(data, b"AKIA") {
-        if run_len(data, at + 4, |b| {
-            b.is_ascii_uppercase() || b.is_ascii_digit()
-        }) >= 16
-        {
-            return Some("AWS access key ID");
-        }
-    }
-    for (prefix, min, what) in [
-        (&b"ghp_"[..], 30, "GitHub token"),
-        (b"gho_", 30, "GitHub token"),
-        (b"ghs_", 30, "GitHub token"),
-        (b"github_pat_", 40, "GitHub token"),
-        (b"xoxb-", 20, "Slack token"),
-        (b"xoxp-", 20, "Slack token"),
-        (b"sk-ant-", 30, "Anthropic API key"),
-        (b"sk-proj-", 30, "OpenAI API key"),
-        (b"xai-", 40, "xAI API key"),
-        (b"AIza", 35, "Google API key"),
-        (b"glpat-", 20, "GitLab token"),
-    ] {
-        for at in find(data, prefix) {
-            if run_len(data, at + prefix.len(), token) >= min {
-                return Some(what);
+        let hit = match row {
+            0 if found.start() < searched => false,
+            0 => {
+                let line = &data[found.start()..];
+                let line = &line[..line.iter().position(|b| *b == b'\n').unwrap_or(line.len())];
+                searched = found.start() + line.len();
+                let needle = b"PRIVATE KEY-----";
+                line.windows(needle.len()).any(|w| w == needle)
+            }
+            1 => {
+                run_len(found.end(), |b| {
+                    b.is_ascii_uppercase() || b.is_ascii_digit()
+                }) >= CREDENTIALS[row].1
+            }
+            _ => {
+                run_len(found.end(), |b| {
+                    b.is_ascii_alphanumeric() || b == b'_' || b == b'-'
+                }) >= CREDENTIALS[row].1
+            }
+        };
+        if hit {
+            best = Some(row);
+            if row == 0 {
+                break;
             }
         }
     }
-    None
+    best.map(|row| CREDENTIALS[row].2)
 }
 
 pub fn materialize(repo: &Path, commit: &str, dest: &Path, limits: &Limits) -> Result<Manifest> {
@@ -194,9 +206,11 @@ pub fn materialize(repo: &Path, commit: &str, dest: &Path, limits: &Limits) -> R
     let mut entries = Vec::with_capacity(wanted.len());
     let oids: Vec<String> = wanted.iter().map(|w| w.1.clone()).collect();
     let mut dirs = BTreeSet::new();
+    let secrets = aho_corasick::AhoCorasick::new(limits.secrets.iter().filter(|p| !p.is_empty()))
+        .map_err(|e| Error::Policy(format!("secret automaton: {e}")))?;
     git::cat_blobs(repo, &oids, |i, data| {
         let (path, _, mode) = &wanted[i];
-        if crate::redaction::contains(&data, &limits.secrets) {
+        if secrets.is_match(&data) {
             omitted.push(Omitted {
                 path: path.clone(),
                 reason: "configured redaction secret in file; file excluded".into(),
@@ -666,6 +680,88 @@ mod tests {
         );
         assert!(looks_like_credential(b"fn main() { println!(\"AKIA\"); }").is_none());
         assert!(looks_like_credential(b"-----BEGIN CERTIFICATE-----").is_none());
+    }
+    #[test]
+    fn every_credential_kind_needs_its_minimum_length_and_earlier_kinds_win() {
+        for (prefix, min, what) in CREDENTIALS.iter().skip(1) {
+            let sample = |n: usize| [b"x ", *prefix, "A".repeat(n).as_bytes(), b" y"].concat();
+            assert_eq!(looks_like_credential(&sample(*min)), Some(*what));
+            assert_eq!(looks_like_credential(&sample(min - 1)), None, "{what}");
+        }
+        let lower = [b"AKIA".to_vec(), vec![b'a'; 40]].concat();
+        assert_eq!(looks_like_credential(&lower), None);
+        let symbols = [b"ghp_".to_vec(), b"a-_".repeat(10)].concat();
+        assert_eq!(looks_like_credential(&symbols), Some("GitHub token"));
+        assert_eq!(
+            looks_like_credential(b"-----BEGIN \nPRIVATE KEY-----"),
+            None
+        );
+        let both = [
+            b"glpat-".to_vec(),
+            vec![b'a'; 20],
+            b"\nAKIA".to_vec(),
+            vec![b'A'; 16],
+        ]
+        .concat();
+        assert_eq!(looks_like_credential(&both), Some("AWS access key ID"));
+    }
+    #[test]
+    fn repeated_key_block_markers_are_scanned_once_per_line() {
+        let block = |text: &str| looks_like_credential(text.as_bytes());
+        let key = Some("private key block");
+        assert_eq!(block("-----BEGIN -----BEGIN RSA PRIVATE KEY-----"), key);
+        assert_eq!(block("ab -----BEGIN x\n-----BEGIN PRIVATE KEY-----"), key);
+        // An untrusted repository can hold such a file. Rescanning the line for every marker
+        // takes minutes here in a debug build; one pass takes milliseconds.
+        let hostile = "-----BEGIN ".repeat(512 * 1024 / 11);
+        let started = std::time::Instant::now();
+        assert_eq!(block(&hostile), None);
+        assert!(started.elapsed() < std::time::Duration::from_secs(10));
+    }
+    #[test]
+    fn a_file_with_a_configured_secret_is_left_out_of_the_snapshot() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().canonicalize().unwrap();
+        std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let repo = root.join("repo");
+        std::fs::create_dir(&repo).unwrap();
+        std::fs::write(repo.join("clean.txt"), "nothing here\n").unwrap();
+        std::fs::write(repo.join("leak.txt"), "x = PRIVATE-TOKEN-123\n").unwrap();
+        for args in [
+            &["init", "-q"][..],
+            &["add", "-A"],
+            &[
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@example.invalid",
+                "-c",
+                "commit.gpgsign=false",
+                "commit",
+                "-qm",
+                "init",
+            ],
+        ] {
+            let done = std::process::Command::new("git")
+                .args(args)
+                .current_dir(&repo)
+                .status();
+            assert!(done.unwrap().success());
+        }
+        let limits = Limits {
+            secrets: vec![b"PRIVATE-TOKEN-123".to_vec()],
+            exclude: vec![],
+            max_file_bytes: 1 << 20,
+            max_total_bytes: 1 << 20,
+            max_files: 10,
+        };
+        let commit = git::rev_parse(&repo, "HEAD").unwrap();
+        let dest = root.join("snapshot");
+        let manifest = materialize(&repo, &commit, &dest, &limits).unwrap();
+        let kept: Vec<_> = manifest.entries.iter().map(|e| e.path.as_str()).collect();
+        assert_eq!(kept, ["clean.txt"]);
+        assert_eq!(manifest.omitted[0].path, "leak.txt");
+        remove(&dest).unwrap();
     }
     #[test]
     fn canary_snapshot_is_exact_and_does_not_contain_git() {
