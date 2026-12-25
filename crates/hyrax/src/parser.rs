@@ -31,7 +31,19 @@ pub struct Parsed {
     pub mcp_servers: Option<usize>,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub command_executions: usize,
+    /// Successful reads of file contents through the CLI's own Read/Grep tools.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub file_reads: usize,
 }
+
+impl Parsed {
+    /// Whether the CLI opened anything in its workspace. Codex reads files with commands.
+    pub fn looked_at_files(&self) -> bool {
+        self.file_reads + self.command_executions > 0
+    }
+}
+
+const READ_TOOLS: &[&str] = &["Read", "Grep", "read_file", "grep"];
 
 fn is_zero(n: &usize) -> bool {
     *n == 0
@@ -52,6 +64,7 @@ pub struct JsonlParser {
     total: usize,
     parsed: Parsed,
     failed: bool,
+    open_reads: std::collections::BTreeSet<String>,
 }
 
 impl JsonlParser {
@@ -62,6 +75,30 @@ impl JsonlParser {
             total: 0,
             parsed: Parsed::default(),
             failed: false,
+            open_reads: Default::default(),
+        }
+    }
+    /// Counts tool results that answer an earlier read call and are not errors.
+    fn count_reads(&mut self, event: &Value) {
+        let blocks = event.pointer("/message/content").and_then(Value::as_array);
+        for block in blocks.into_iter().flatten() {
+            let text = |key: &str| block.get(key).and_then(Value::as_str);
+            match text("type") {
+                Some("tool_use") if text("name").is_some_and(|n| READ_TOOLS.contains(&n)) => {
+                    if let Some(id) = text("id").filter(|id| id.len() <= 256)
+                        && self.open_reads.len() < MAX_EVENTS
+                    {
+                        self.open_reads.insert(id.to_owned());
+                    }
+                }
+                Some("tool_result") => {
+                    let answered = text("tool_use_id").is_some_and(|id| self.open_reads.remove(id));
+                    if answered && block.get("is_error") != Some(&Value::Bool(true)) {
+                        self.parsed.file_reads += 1;
+                    }
+                }
+                _ => {}
+            }
         }
     }
     fn event(&mut self, bytes: &[u8]) -> Result<()> {
@@ -118,6 +155,9 @@ impl JsonlParser {
                 return Err(Error::Policy("session field too long".into()));
             }
             self.parsed.session_id = Some(session.into());
+        }
+        if self.provider != ProviderName::Codex {
+            self.count_reads(event);
         }
         match self.provider {
             ProviderName::Claude => {
@@ -520,6 +560,34 @@ mod dialect_tests {
         let parsed = Box::new(p).finish().unwrap();
         assert_eq!(parsed.command_executions, 1);
         assert_eq!(parsed.actual_model, None);
+    }
+
+    #[test]
+    fn only_successful_file_reads_count_as_looking_at_files() {
+        let reads = |blocks: &str| {
+            let mut p = JsonlParser::new(ProviderName::Grok);
+            let stream = format!(
+                "{{\"type\":\"assistant\",\"message\":{{\"content\":[{blocks}]}}}}\n{}\n",
+                r#"{"type":"result","subtype":"success","is_error":false,"structured_output":{}}"#
+            );
+            p.feed(Stream::Stdout, stream.as_bytes()).unwrap();
+            Box::new(p).finish().unwrap()
+        };
+        let call = |name: &str| format!(r#"{{"type":"tool_use","id":"c1","name":"{name}"}}"#);
+        let ok = r#"{"type":"tool_result","tool_use_id":"c1","content":"x","is_error":false}"#;
+        let failed = r#"{"type":"tool_result","tool_use_id":"c1","content":"x","is_error":true}"#;
+        for name in ["read_file", "grep", "Read", "Grep"] {
+            assert_eq!(reads(&format!("{},{ok}", call(name))).file_reads, 1);
+        }
+        for blocks in [
+            r#"{"type":"text","text":"Reading the files first."}"#.to_owned(),
+            call("read_file"),
+            format!("{},{failed}", call("read_file")),
+            format!("{},{ok}", call("list_dir")),
+            ok.to_owned(),
+        ] {
+            assert!(!reads(&blocks).looked_at_files(), "{blocks}");
+        }
     }
 
     #[test]

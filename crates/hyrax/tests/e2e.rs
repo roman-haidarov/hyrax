@@ -542,6 +542,19 @@ fn malformed_output_is_retried_then_parked_honestly() {
 }
 
 #[test]
+fn scans_that_read_no_file_are_retried_then_parked() {
+    let env = Env::new();
+    env.ready();
+    env.scenario("no-reads");
+    let out = env.audit(&[]);
+    assert_eq!(out.status.code(), Some(1), "parked work means exit 1");
+    let logs = env.hyrax(&["logs", "RUN-0001"]);
+    let logs = String::from_utf8_lossy(&logs.stdout);
+    assert!(logs.contains("without reading any file"), "{logs}");
+    assert!(env.report("RUN-0001").to_lowercase().contains("parked"));
+}
+
+#[test]
 fn cancel_stops_a_detached_run_and_writes_a_report() {
     let env = Env::new();
     env.ready();

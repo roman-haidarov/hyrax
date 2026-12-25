@@ -211,7 +211,8 @@ pub fn main(d: Dialect, args: Vec<String>) -> ExitCode {
             .collect(),
         Dialect::Codex => vec![],
     };
-    emit(d, reported, &tools, &answer);
+    let reads = role.as_deref() == Some("scanner") && !scenario.has("no-reads");
+    emit(d, reported, &tools, reads, &answer);
     ExitCode::SUCCESS
 }
 
@@ -517,7 +518,7 @@ fn verifier(card: &Value) -> Value {
     )
 }
 
-fn emit(d: Dialect, model: Option<&str>, tools: &[String], answer: &Value) {
+fn emit(d: Dialect, model: Option<&str>, tools: &[String], reads: bool, answer: &Value) {
     let text = answer.to_string();
     let session = format!("fake-{}", std::process::id());
     let mut out = std::io::stdout().lock();
@@ -532,6 +533,10 @@ fn emit(d: Dialect, model: Option<&str>, tools: &[String], answer: &Value) {
             }
             line(started);
             line(json!({"type": "turn.started"}));
+            if reads {
+                line(json!({"type": "item.completed", "item": {"id": "item_r",
+                    "type": "command_execution", "command": "cat file", "exit_code": 0}}));
+            }
             line(
                 json!({"type": "item.completed", "item": {"id": "item_0", "type": "agent_message", "text": text}}),
             );
@@ -549,6 +554,17 @@ fn emit(d: Dialect, model: Option<&str>, tools: &[String], answer: &Value) {
             }
             line(init);
             line(json!({"type": "assistant", "message": message}));
+            if reads {
+                let name = if d == Dialect::Grok {
+                    "read_file"
+                } else {
+                    "Read"
+                };
+                line(json!({"type": "assistant", "message": {"content": [
+                    {"type": "tool_use", "id": "fake-read", "name": name, "input": {}}]}}));
+                line(json!({"type": "user", "message": {"content": [
+                    {"type": "tool_result", "tool_use_id": "fake-read", "content": "text"}]}}));
+            }
             line(
                 json!({"type": "result", "subtype": "success", "is_error": false, "result": text,
                 "structured_output": answer, "session_id": session, "usage": {"input_tokens": 100, "output_tokens": 20}}),

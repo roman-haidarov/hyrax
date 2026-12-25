@@ -898,6 +898,7 @@ struct Outcome {
     session_id: Option<String>,
     usage: Option<Value>,
     structured: Option<Value>,
+    looked_at_files: bool,
     detail: Option<String>,
     quarantine: Option<String>,
     retry_after: Option<u64>,
@@ -1983,6 +1984,8 @@ impl Engine {
                     "agent reported blocked: {}",
                     truncate(v.get("summary").and_then(Value::as_str).unwrap_or(""), 500)
                 ));
+            } else if role == Role::Scanner && !o.looked_at_files && needs_file_reads(&task.card) {
+                semantic = Err("the scanner answered without reading any file of its area".into());
             } else {
                 let checked = match role {
                     Role::Planner => {
@@ -2682,6 +2685,7 @@ impl AttemptCtx {
             session_id: None,
             usage: None,
             structured: None,
+            looked_at_files: false,
             detail: None,
             quarantine: None,
             retry_after: None,
@@ -3054,6 +3058,7 @@ impl AttemptCtx {
             }
             o.session_id = p.session_id.clone();
             o.usage = p.usage.clone();
+            o.looked_at_files = p.looked_at_files();
             if structured_ok {
                 o.structured = p.structured.clone();
             }
@@ -3105,6 +3110,16 @@ impl AttemptCtx {
         }
         Ok(())
     }
+}
+
+/// An audit card lists only paths, so an answer given without reading is not a scan.
+/// A review card carries the diff itself, and an area may hold no readable file.
+fn needs_file_reads(card: &Value) -> bool {
+    card.get("diff").is_none()
+        && card
+            .get("files")
+            .and_then(Value::as_array)
+            .is_some_and(|files| !files.is_empty())
 }
 
 fn read_bounded_tail(path: &Path, max: u64) -> std::io::Result<Vec<u8>> {
@@ -3231,6 +3246,14 @@ mod tests {
         assert_eq!(g.kept.len(), 1);
         assert_eq!(g.dropped.len(), 3);
         assert!(g.dropped[1].1.contains("too short"), "{:?}", g.dropped);
+    }
+
+    #[test]
+    fn only_audit_cards_with_files_need_reads() {
+        assert!(needs_file_reads(&json!({"files": ["a.rs"]})));
+        assert!(!needs_file_reads(&json!({"files": []})));
+        assert!(!needs_file_reads(&json!({"files": ["a.rs"], "diff": []})));
+        assert!(!needs_file_reads(&json!({})));
     }
 
     #[test]
