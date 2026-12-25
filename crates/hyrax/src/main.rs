@@ -48,7 +48,7 @@ const MASCOT: &str = r"                    _..--------.._
 #[command(
     name = "hyrax",
     before_help = MASCOT,
-    about = "Hyrax: analysis-only multi-agent audit and review of a local Git repository (0.1.0: audit, review).",
+    about = concat!("Hyrax: analysis-only multi-agent audit and review of a local Git repository (", env!("CARGO_PKG_VERSION"), ": audit, review)."),
     disable_version_flag = true
 )]
 struct Cli {

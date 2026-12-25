@@ -17,9 +17,9 @@ usage() {
     cat <<EOF
 Install, update or remove the hyrax CLI.
 
-  curl -fsSL https://github.com/$REPO/releases/download/v0.1.0/install.sh | sh
-  curl -fsSL https://github.com/$REPO/releases/download/v0.1.0/install.sh | sh -s -- --uninstall
-  curl -fsSL https://github.com/$REPO/releases/download/v0.1.0/install.sh | sh -s -- --purge
+  curl -fsSL https://github.com/$REPO/releases/download/v0.1.1/install.sh | sh
+  curl -fsSL https://github.com/$REPO/releases/download/v0.1.1/install.sh | sh -s -- --uninstall
+  curl -fsSL https://github.com/$REPO/releases/download/v0.1.1/install.sh | sh -s -- --purge
 
 Options:
   --uninstall   remove the binary, retain Hyrax data and configuration
@@ -28,7 +28,7 @@ Options:
   -h, --help    show this help
 
 Environment:
-  HYRAX_VERSION      version, e.g. v0.1.0 (default: the version baked into this installer)
+  HYRAX_VERSION      version, e.g. v0.1.1 (default: the version baked into this installer)
   HYRAX_INSTALL_DIR  install directory (default: ~/.local/bin)
   HYRAX_NO_PROGRESS  hide the curl progress bar
 EOF
@@ -171,10 +171,10 @@ stop_check() {
 
 install_hyrax() {
     [ -n "$VERSION" ] ||
-        die "no version: download install.sh from a release (releases/download/v0.1.0/install.sh) or set HYRAX_VERSION=v0.1.0"
+        die "no version: download install.sh from a release (releases/download/v0.1.1/install.sh) or set HYRAX_VERSION=v0.1.1"
     case "$VERSION" in
         latest | v[0-9]*) ;;
-        *) die "HYRAX_VERSION must be a version such as v0.1.0" ;;
+        *) die "HYRAX_VERSION must be a version such as v0.1.1" ;;
     esac
     case "$REPO" in */*) ;; *) die "release repository is not set; use HYRAX_REPO=owner/repo" ;; esac
     command -v curl >/dev/null 2>&1 || die "curl is required"

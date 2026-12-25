@@ -533,7 +533,7 @@ pub async fn run(options: Options, cancel: CancellationToken) -> Result<DoctorRe
         .collect();
     if vendors.len() < 2 {
         blockers.push(format!(
-            "{} independent model vendor(s) verified in {}; 0.1.0 needs at least two (one vendor gives a degraded preview)",
+            "{} independent model vendor(s) verified in {}; hyrax needs at least two (one vendor gives a degraded preview)",
             vendors.len(),
             options.profile.as_str()
         ));
