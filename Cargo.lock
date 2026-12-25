@@ -688,7 +688,7 @@ dependencies = [
 
 [[package]]
 name = "hyrax"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "aho-corasick",
  "assert_cmd",
@@ -717,7 +717,7 @@ dependencies = [
 
 [[package]]
 name = "hyrax-fakecli"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "assert_cmd",
  "serde_json",
@@ -2237,7 +2237,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "xtask"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "clap",
  "hyrax",
