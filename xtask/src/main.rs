@@ -72,7 +72,7 @@ fn execute(root: &Path, task: Task) -> Result<Value, String> {
         },
         Task::Deny=>{tool("deny","0.22.3",root)?;run(&["deny","check"],root)},
         Task::Coverage=>{
-            tool("llvm-cov","0.6.21",root)?;tool("nextest","0.9.152",root)?;
+            tool("llvm-cov","0.9.4",root)?;tool("nextest","0.9.152",root)?;
             run(&["llvm-cov","nextest","--locked","--workspace","--features","hyrax/test-support","--no-fail-fast","--lcov","--output-path","target/coverage.lcov"],root)
         },
         Task::FaultTest=>{

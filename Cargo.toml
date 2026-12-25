@@ -37,6 +37,10 @@ criterion = "=0.7.0"
 [workspace.lints.rust]
 unsafe_code = "forbid"
 
+# Tests hash the whole debug binary many times; unoptimized SHA-256 dominated their CPU time.
+[profile.dev.package.sha2]
+opt-level = 3
+
 [profile.release]
 opt-level = 3
 lto = "thin"

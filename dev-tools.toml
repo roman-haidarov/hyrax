@@ -1,7 +1,7 @@
 [tools]
 cargo-nextest = "0.9.152"
 cargo-deny = "0.22.3"
-cargo-llvm-cov = "0.6.21"
+cargo-llvm-cov = "0.9.4"
 cargo-bloat = "0.12.1"
 hyperfine = "1.19.0"
 
