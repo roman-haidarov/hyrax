@@ -17,8 +17,12 @@ pub struct Artifact {
     pub size: u64,
 }
 
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
 pub fn sha256(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    hex(&Sha256::digest(bytes))
 }
 
 pub fn file_hash(path: &Path) -> Result<String> {
@@ -32,13 +36,13 @@ pub fn file_hash(path: &Path) -> Result<String> {
         }
         hash.update(&buffer[..n]);
     }
-    Ok(format!("{:x}", hash.finalize()))
+    Ok(hex(&hash.finalize()))
 }
 
 pub fn nonce() -> Result<String> {
     let mut bytes = [0_u8; 16];
     File::open("/dev/urandom")?.read_exact(&mut bytes)?;
-    Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
+    Ok(hex(&bytes))
 }
 
 pub fn validate_relative(path: &Path) -> Result<()> {
@@ -200,6 +204,14 @@ impl OwnerLock {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn hashes_match_the_published_sha256_vector() {
+        let expected = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        assert_eq!(sha256(b"abc"), expected);
+        let tmp = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(tmp.path(), b"abc").unwrap();
+        assert_eq!(file_hash(tmp.path()).unwrap(), expected);
+    }
     #[test]
     fn immutable_publication_and_owner_exclusion() {
         let tmp = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();

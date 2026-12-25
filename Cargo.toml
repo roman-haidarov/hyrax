@@ -23,7 +23,7 @@ rusqlite = { version = "=0.44.0", features = ["bundled"] }
 rustix = { version = "=1.1.6", features = ["process", "system", "fs", "stdio", "event"] }
 libproc = "=0.14.11"
 sysctl = "=0.6.0"
-sha2 = "=0.10.9"
+sha2 = "=0.11.3"
 time = { version = "=0.3.55", features = ["formatting", "parsing", "macros"] }
 unicode-normalization = "=0.1.25"
 aho-corasick = "=1.1.5"
