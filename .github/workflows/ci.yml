@@ -4,12 +4,34 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      base:
+        description: Accept everything up to this revision; only for the owner
+        type: string
 permissions:
   contents: read
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  base:
+    # New findings, mutants and slowdowns are counted from the last revision of main that passed
+    # this workflow. Counted from the previous push, any second push would make them old ones.
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      sha: ${{ steps.base.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: { fetch-depth: 0 }
+      - id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIVEN: ${{ github.event.pull_request.base.sha || inputs.base }}
+        run: python3 -B scripts/ci-runs.py base --given "$GIVEN" >> "$GITHUB_OUTPUT"
+
   build-mac-arm:
     if: github.event_name == 'workflow_dispatch'
     runs-on: macos-15
@@ -39,15 +61,19 @@ jobs:
         # macOS arm64 runners queue for a long time: run these tests locally before a
         # release, or start this workflow by hand.
         os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-24.04", "macos-15"]' || '["ubuntu-24.04"]') }}
+    needs: base
     runs-on: ${{ matrix.os }}
+    env:
+      BASE: ${{ needs.base.outputs.sha }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: { fetch-depth: 0 }
       - name: Toolchain
         run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
-      - name: Nextest
-        run: cargo install cargo-nextest --version 0.9.152 --locked
+      - name: Pinned tools
+        run: python3 -B scripts/devtools.py install cargo-nextest cargo-shear ast-grep jscpd
       - name: Lint
-        run: cargo xtask lint
+        run: cargo xtask lint --base "$BASE"
       - name: Correctness and doctests
         run: cargo xtask test
       - name: Schema contract
@@ -59,10 +85,61 @@ jobs:
           python3 -B scripts/package.py --check
           python3 -B scripts/package.py --output "$RUNNER_TEMP/hyrax-source.zip"
 
-  dependencies:
+  analyzers:
+    # A tool that stopped finding things looks like clean code.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: { fetch-depth: 0 }
+      - run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
+      - run: python3 -B scripts/devtools.py install cargo-nextest cargo-shear cargo-mutants ast-grep jscpd
+      - run: python3 -B scripts/devtools.py selftest
+
+  dependencies:
+    needs: base
+    runs-on: ubuntu-24.04
+    env:
+      BASE: ${{ needs.base.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: { fetch-depth: 0 }
       - run: rustup toolchain install 1.100.1 --profile minimal
-      - run: cargo install cargo-deny --version 0.22.3 --locked
-      - run: cargo xtask deny
+      - run: python3 -B scripts/devtools.py install cargo-deny
+      - run: cargo xtask deny --base "$BASE"
+
+  # Everything but 0 blocks. A change to which a check does not apply also gives 0, with a status
+  # of its own in the uploaded result.
+  changes:
+    needs: base
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { check: mutants, tools: cargo-mutants cargo-nextest, options: --all-tests --shard 1/4 }
+          - { check: mutants, tools: cargo-mutants cargo-nextest, options: --all-tests --shard 2/4 }
+          - { check: mutants, tools: cargo-mutants cargo-nextest, options: --all-tests --shard 3/4 }
+          - { check: mutants, tools: cargo-mutants cargo-nextest, options: --all-tests --shard 4/4 }
+          - { check: instructions, tools: gungraun-runner, system: valgrind libc6-dbg }
+          - { check: coverage, tools: cargo-llvm-cov cargo-nextest }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      BASE: ${{ needs.base.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: { fetch-depth: 0 }
+      - run: rustup toolchain install 1.100.1 --profile minimal --component llvm-tools
+      - if: matrix.system
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ${{ matrix.system }}
+      - run: python3 -B scripts/devtools.py install ${{ matrix.tools }}
+      - run: python3 -B scripts/devtools.py doctor ${{ matrix.check }}
+      - run: cargo xtask ${{ matrix.check }} ${{ matrix.options }} --base "$BASE"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ matrix.check }}-${{ strategy.job-index }}
+          path: |
+            perf/results/local
+            target/instructions/report.json
+            target/mutants/mutants.out
+            target/coverage-check

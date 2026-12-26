@@ -1,0 +1,20 @@
+id: blocking-in-async
+valid:
+  - 'fn f() { std::fs::read(path); }'
+  - 'async fn f() { tokio::task::spawn_blocking(move || std::fs::read(path)).await; }'
+  - 'async fn f() { spawn_blocking(move || { let all = paths.map(|p| fs::read(p)); all.count() }).await; }'
+  - 'async fn f() { std::thread::spawn(move || std::fs::read(path)); }'
+  - 'async fn f() { tokio::fs::read(path).await; }'
+  - 'async fn f() { fn inner() { std::fs::read(path); } }'
+  - 'async fn f() { artifact::nonce(); }'
+  - 'mod tests { async fn f() { std::fs::read(path); } }'
+invalid:
+  - 'async fn f() { std::fs::read(path); }'
+  - 'async fn f() { fs::read(path); }'
+  - 'async fn f() { File::open(path); }'
+  - 'pub async fn f() { if ready { artifact::publish(&dir, "a", &bytes)?; } }'
+  - 'async fn f() { std::thread::sleep(delay); }'
+  - 'async fn f() { thread::sleep(delay); }'
+  - 'async fn f() { paths.iter().map(|p| std::fs::read(p)).count(); }'
+  - 'fn f() { tokio::spawn(async move { std::fs::read(path) }); }'
+  - 'async fn f() { file.sync_all()?; }'

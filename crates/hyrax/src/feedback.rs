@@ -91,10 +91,8 @@ pub fn parse(content: &str) -> Vec<Item> {
         .collect()
 }
 
-/// Feedback as agents see it: suppression and revocation instructions (`F-12: false positive`,
-/// `S-3: revoke`) are removed. Hyrax applies suppressions itself, deterministically, and lists
-/// them in the report; an agent told that a finding is false would stop reporting it, so the
-/// suppression could no longer be shown or checked, and it might skip nearby real defects too.
+/// An agent told that a finding is false would stop reporting it, so the suppression could no
+/// longer be shown or checked, and it might skip nearby real defects too.
 pub fn for_agents(content: &str) -> Option<String> {
     let kept: Vec<&str> = content
         .lines()

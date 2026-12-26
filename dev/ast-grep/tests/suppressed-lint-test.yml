@@ -1,0 +1,12 @@
+id: suppressed-lint
+valid:
+  - '#[derive(Debug)] struct A;'
+  - '#[cfg(test)] mod tests {}'
+  - '#![forbid(unsafe_code)]'
+invalid:
+  - '#[allow(dead_code)] fn f() {}'
+  - '#![allow(clippy::unwrap_used)]'
+  - '#[expect(clippy::unwrap_used, reason = "x")] fn f() {}'
+  - '#[mutants::skip] fn f() {}'
+  - '#[cfg_attr(test, mutants::skip)] fn f() {}'
+  - '#[cfg_attr(not(test), allow(clippy::unwrap_used))] fn f() {}'

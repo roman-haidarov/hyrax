@@ -266,9 +266,6 @@ def test_second_page():
 ''',
 }
 
-# Each range is (file, first-line anchor, last-line anchor); the anchors are exact substrings
-# of exactly one line. A finding matches when its file is equal and its line range overlaps
-# one of the ranges widened by TOLERANCE lines.
 BUGS = [
     {'id': 'B1', 'category': 'security', 'title': 'SQL injection in find_customer',
      'ranges': [('shopkeeper/db.py', 'query = f"SELECT id, email, name', 'return conn.execute(query)')],

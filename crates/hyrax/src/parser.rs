@@ -31,13 +31,12 @@ pub struct Parsed {
     pub mcp_servers: Option<usize>,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub command_executions: usize,
-    /// Successful reads of file contents through the CLI's own Read/Grep tools.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub file_reads: usize,
 }
 
 impl Parsed {
-    /// Whether the CLI opened anything in its workspace. Codex reads files with commands.
+    /// Codex reads files with commands.
     pub fn looked_at_files(&self) -> bool {
         self.file_reads + self.command_executions > 0
     }
@@ -78,7 +77,6 @@ impl JsonlParser {
             open_reads: Default::default(),
         }
     }
-    /// Counts tool results that answer an earlier read call and are not errors.
     fn count_reads(&mut self, event: &Value) {
         let blocks = event.pointer("/message/content").and_then(Value::as_array);
         for block in blocks.into_iter().flatten() {

@@ -117,8 +117,7 @@ pub struct ProviderConfig {
     pub rate_limit_patterns: Vec<String>,
     #[serde(default)]
     pub auth_patterns: Vec<String>,
-    /// Messages meaning the configured model cannot be used for the rest of the run: credits
-    /// exhausted, or a model the account does not offer. Waiting does not help.
+    /// Waiting does not help.
     #[serde(default)]
     pub unavailable_patterns: Vec<String>,
     #[serde(default)]

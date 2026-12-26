@@ -1,4 +1,3 @@
-# Build context of docker/egress.Dockerfile: the source tree without build output.
 .git
 target
 perf/results/local

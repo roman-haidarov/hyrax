@@ -1,0 +1,13 @@
+# What judges the code. This protects nothing while agents push to main as the owner: give them an
+# account or token of their own, protect main, and require the review of code owners there.
+/.github/ @roman-haidarov
+/AGENTS.md @roman-haidarov
+/.config/ @roman-haidarov
+/clippy.toml @roman-haidarov
+/deny.toml @roman-haidarov
+/dev/ @roman-haidarov
+/dev-tools.toml @roman-haidarov
+/docker/devtools.Dockerfile @roman-haidarov
+/fuzz/ @roman-haidarov
+/scripts/ @roman-haidarov
+/xtask/ @roman-haidarov

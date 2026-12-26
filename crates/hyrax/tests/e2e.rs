@@ -501,7 +501,6 @@ fn exhausted_credits_take_the_provider_out_at_once_and_say_why() {
     assert_eq!(claude_calls, 1, "{report}");
     let logs = env.ok(&["logs", "RUN-0001"]);
     assert!(!logs.contains("rate_limited"), "{logs}");
-    // Task filters take the label that status and logs print.
     let first = env.ok(&["logs", "RUN-0001", "--task", "T-1"]);
     assert!(
         !first.is_empty() && first.lines().all(|l| l.contains(" T-1 ")),

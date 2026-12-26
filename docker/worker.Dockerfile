@@ -1,16 +1,3 @@
-# Worker image with the vendor CLIs for the container-readonly profile.
-#
-#   docker build -t hyrax-worker:local -f docker/worker.Dockerfile docker
-#
-# Any image works if it has the CLIs at the paths named by
-# `[providers.<name>.container] binary`, plus /bin/sh, bash and timeout (used by doctor's
-# boundary probe). Pin the same versions in `[providers.<name>] version`; doctor's check 1
-# compares them with what runs inside the image.
-#
-# Claude Code and Codex come from npm at exact versions; both packages ship native Linux
-# binaries, so Node.js is needed only to install them. Grok comes from xAI's installer,
-# which installs the current release (set INSTALL_GROK=0 to leave it out).
-
 FROM debian:bookworm-slim
 
 RUN apt-get update \
@@ -42,5 +29,4 @@ RUN if [ "$INSTALL_GROK" = 1 ]; then \
       && /usr/local/bin/grok --version; \
     fi
 
-# Hyrax runs each worker with its own uid, a read-only root and a private tmpfs home.
 WORKDIR /work

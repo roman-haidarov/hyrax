@@ -67,13 +67,12 @@ pub struct Limits {
     pub max_files: u64,
 }
 
-/// The paths that never leave the repository: built in, and `extra` from its configuration.
 pub fn secret_paths(extra: &[String]) -> PathSet {
     let builtin = BUILTIN_SECRET_GLOBS.iter().copied();
     PathSet::new(builtin.chain(extra.iter().map(String::as_str)))
 }
 
-/// Prefix, minimum token length after it, and what it is. Earlier rows win.
+/// Earlier rows win.
 const CREDENTIALS: [(&[u8], usize, &str); 13] = [
     (b"-----BEGIN ", 0, "private key block"),
     (b"AKIA", 16, "AWS access key ID"),
@@ -144,9 +143,9 @@ pub fn looks_like_credential(data: &[u8]) -> Option<&'static str> {
     best.map(|row| CREDENTIALS[row].2)
 }
 
-/// Plain `fsync`. On macOS `sync_all` is `F_FULLFSYNC`, which drains the whole drive queue and
-/// is far too slow for every file. One such call also persists all data that was passed to
-/// `fsync` on the same device before it, so `materialize` ends with a single full flush.
+/// On macOS `sync_all` is `F_FULLFSYNC`, which drains the whole drive queue and is far too slow
+/// for every file. One such call also persists all data that was passed to `fsync` on the same
+/// device before it, so `materialize` ends with a single full flush.
 fn flush(file: &std::fs::File) -> Result<()> {
     rustix::fs::fsync(file).map_err(std::io::Error::from)?;
     Ok(())

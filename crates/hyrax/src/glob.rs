@@ -1,19 +1,13 @@
-//! Path patterns, matched all at once. The audited repository chooses both the patterns and the
-//! file names, so there is no backtracking: every byte of a path costs the same, about one machine
-//! word for 64 bytes of patterns.
-//!
-//! `*` and `?` stay within one component, `**` stands for any number of whole components. A pattern
-//! without a slash is compared with the last component. `?` is one byte.
+//! The audited repository chooses both the patterns and the file names, so there is no
+//! backtracking: every byte of a path costs the same, about one machine word for 64 bytes of
+//! patterns.
 
-/// A nondeterministic automaton as a set of bits, one for each position in a pattern. The position
-/// after the last byte of a component waits for the slash; every component of a path ends with one.
+/// The position after the last byte of a component waits for the slash; every component of a path
+/// ends with one.
 pub struct PathSet {
     words: usize,
-    /// For each byte, the positions that it moves one further.
     moves: Vec<u64>,
-    /// Positions at a `*` or `**`, which stay there on any byte but a slash.
     stays: Vec<u64>,
-    /// Positions at a `**`, which stay there on a slash too.
     deep: Vec<u64>,
     first: Vec<u64>,
     last: Vec<u64>,
@@ -87,7 +81,6 @@ impl PathSet {
         mark(&mut self.moves[row..], at);
     }
 
-    /// Whether any of the patterns matches.
     pub fn matches(&mut self, path: &str) -> bool {
         self.active.copy_from_slice(&self.first);
         self.enter();
@@ -144,7 +137,6 @@ fn components(path: &str) -> impl Iterator<Item = &str> {
 mod tests {
     use super::*;
 
-    /// The same rules, one pattern and one component at a time.
     fn plain(pattern: &str, path: &str) -> bool {
         fn within(pattern: &[u8], name: &[u8]) -> bool {
             let mut row = vec![false; name.len() + 1];

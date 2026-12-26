@@ -33,6 +33,8 @@ assert_cmd = "=2.1.1"
 insta = { version = "=1.43.2", features = ["json"] }
 snapbox = "=0.6.21"
 criterion = "=0.7.0"
+proc-macro2 = { version = "=1.0.107", features = ["span-locations"] }
+syn = { version = "=2.0.119", features = ["full", "visit"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -52,6 +54,13 @@ panic = "unwind"
 inherits = "release"
 debug = 2
 strip = "none"
+
+# The whole pipeline with the fake CLIs, optimized. build.rs refuses `test-support` in a profile
+# that inherits release, so this one inherits dev. Only `cargo xtask profile` uses it.
+[profile.pipeline]
+inherits = "dev"
+opt-level = 3
+debug = 1
 
 [profile.small]
 inherits = "release"

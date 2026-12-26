@@ -1,0 +1,11 @@
+# Without this, one attribute gets a finding past every other rule.
+id: suppressed-lint
+language: rust
+severity: warning
+message: A check is switched off here; fix the finding, or ask the owner
+files: ["crates/hyrax/src/**", "xtask/src/**"]
+rule:
+  any:
+    - kind: attribute_item
+    - kind: inner_attribute_item
+  regex: '^#!?\s*\[\s*(cfg_attr\s*\(.*,\s*)?((allow|expect)\s*\(|mutants::)'

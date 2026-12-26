@@ -1,0 +1,25 @@
+id: sql-is-static
+language: rust
+severity: warning
+message: SQL is a literal, a constant, or a format! of constants; values go through bound parameters
+files: ["crates/hyrax/src/**"]
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        kind: field_expression
+        has: { field: field, regex: ^(execute|execute_batch|prepare|prepare_cached|query_row|query_one)$ }
+    - has:
+        field: arguments
+        # rusqlite never takes more than three; Hyrax's own `execute` does.
+        not: { has: { nthChild: 4 } }
+        has:
+          nthChild: 1
+          not:
+            any:
+              - kind: string_literal
+              - kind: raw_string_literal
+              - regex: '^&?(\w+::)*[A-Z][A-Z0-9_]*$'
+              - regex: '^&?\s*format!\s*\(\s*r?#*"([^"{}]|\{[A-Z][A-Z0-9_]*\})*"#*\s*,?\s*\)$'
+              - regex: '^&?\s*concat!\s*\('

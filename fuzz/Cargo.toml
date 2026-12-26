@@ -1,0 +1,49 @@
+# A workspace of its own: libFuzzer is C++ and must not become part of ordinary builds.
+# Hyrax has no unsafe code, some of its dependencies do: `--sanitizer address` looks there.
+# No target opens a database, so SQLite is not covered.
+[package]
+name = "hyrax-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[dependencies]
+hyrax = { path = "../crates/hyrax" }
+libfuzzer-sys = "=0.4.13"
+toml = "0.9"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[[bin]]
+name = "glob"
+path = "fuzz_targets/glob.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "parser"
+path = "fuzz_targets/parser.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "project_config"
+path = "fuzz_targets/project_config.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "secrets"
+path = "fuzz_targets/secrets.rs"
+test = false
+doc = false
+bench = false

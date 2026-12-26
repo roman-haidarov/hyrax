@@ -1,0 +1,4 @@
+protected_paths = [".github/**"]
+[snapshot]
+exclude = ["target/**", "**/*.pem"]
+max_file_bytes = 1048576

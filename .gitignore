@@ -4,3 +4,6 @@
 *.profdata
 *.dSYM/
 .DS_Store
+/fuzz/target/
+/fuzz/artifacts/
+/fuzz/corpus/

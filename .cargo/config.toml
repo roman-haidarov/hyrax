@@ -1,2 +1,10 @@
 [alias]
-xtask = "run --package xtask --"
+xtask = "run --locked --package xtask --"
+
+# Dependency cooldown from the specification. Existing Cargo.lock entries are not affected, and
+# `cargo install` ignores it: give an exact version there.
+[registry]
+global-min-publish-age = "7 days"
+
+[resolver]
+incompatible-publish-age = "deny"

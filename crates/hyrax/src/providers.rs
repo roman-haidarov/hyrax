@@ -362,7 +362,6 @@ impl Provider for HeadlessProvider {
     }
 }
 
-/// Output patterns that classify a failed call, per provider (configurable).
 #[derive(Debug, Clone, Default)]
 pub struct StopPatterns {
     pub unavailable: Vec<String>,
@@ -399,8 +398,7 @@ pub fn classify(
     }
 }
 
-/// The CLI's own words around the first listed pattern found in `tail` (patterns are tried in
-/// order), on one line and at most about 300 bytes.
+/// Patterns are tried in order.
 pub fn excerpt(tail: &str, patterns: &[String]) -> Option<String> {
     let lower = tail.to_ascii_lowercase();
     let (at, len) = patterns.iter().find_map(|p| {

@@ -1,0 +1,36 @@
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+
+# Resolved by type, so an import under another name does not help. The calls that exist are in
+# dev/quality-baseline.json; `cargo xtask lint` refuses any other.
+[[disallowed-methods]]
+path = "tokio::sync::mpsc::unbounded_channel"
+reason = "every queue is bounded; use tokio::sync::mpsc::channel(n)"
+
+[[disallowed-methods]]
+path = "std::sync::mpsc::channel"
+reason = "every queue is bounded; use std::sync::mpsc::sync_channel(n)"
+
+[[disallowed-methods]]
+path = "std::process::Command::new"
+reason = "processes start from process.rs, sandbox.rs, git.rs and command.rs, which bound output, deadline and ownership"
+
+[[disallowed-methods]]
+path = "tokio::process::Command::new"
+reason = "processes start from process.rs, which bounds output, deadline and ownership"
+
+[[disallowed-methods]]
+path = "rustix::process::kill_process"
+reason = "only process.rs and command.rs signal, after they verified ownership"
+
+[[disallowed-methods]]
+path = "rustix::process::kill_process_group"
+reason = "only process.rs and command.rs signal, after they verified ownership"
+
+[[disallowed-methods]]
+path = "rustix::process::kill_current_process_group"
+reason = "only process.rs and command.rs signal, after they verified ownership"
+
+[[disallowed-methods]]
+path = "rustix::process::pidfd_send_signal"
+reason = "only process.rs and command.rs signal, after they verified ownership"

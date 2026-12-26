@@ -2505,17 +2505,10 @@ fn in_area(path: &str, area: &str) -> bool {
     path == area || path.starts_with(&format!("{area}/")) || area.is_empty()
 }
 
-/// Whether a merged finding is suppressed, given the suppression matched at its own location
-/// (`own`) and at each source finding's location (`sources`: file and match).
-///
-/// The merged finding is the defect at its own location. It is hidden when that location
-/// matches and every source in the same file matches too; sources in other files are the same
-/// defect seen from elsewhere (a call site) and are hidden with it, but the report names them.
-/// A merged finding whose own location does not match stays visible, even when some sources
-/// match: the grouping is a model's decision, and one suppressed source must never hide a real
-/// defect at another place (live case 2026-12-15: a suppression at `server.py` matched one
-/// source of the mutable-default bug in `pricing.py`). If the own location drifted but every
-/// source matches, the finding is hidden.
+/// The grouping is a model's decision, and one suppressed source must never hide a real defect
+/// at another place (live case 2026-12-15: a suppression at `server.py` matched one source of
+/// the mutable-default bug in `pricing.py`). Sources in other files are the same defect seen
+/// from elsewhere (a call site) and are hidden with it, but the report names them.
 fn merged_suppression(
     own: Option<i64>,
     anchor_file: &str,
@@ -3157,12 +3150,10 @@ mod tests {
             ("db.py", Some(3)),
         ];
         assert_eq!(merged_suppression(Some(3), "db.py", &b1), Some(3));
-        // A source in the same file that does not match keeps the finding visible.
         assert_eq!(
             merged_suppression(Some(3), "db.py", &[("db.py", Some(3)), ("db.py", None)]),
             None
         );
-        // The own location drifted but every source matches: hidden.
         assert_eq!(
             merged_suppression(None, "db.py", &[("db.py", Some(2)), ("db.py", Some(2))]),
             Some(2)

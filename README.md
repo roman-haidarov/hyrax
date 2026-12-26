@@ -56,14 +56,17 @@ Exit codes: 0 finished, 1 partial or error, 2 usage or configuration, 3 prefligh
 ## Checks
 
 ```bash
+scripts/devtools.py install     # pinned tools, into ~/.cache/hyrax-devtools
+cargo xtask quick               # after every edit: lint and unit tests
 cargo xtask test
-cargo xtask lint
 cargo xtask schemas
+cargo xtask mutants             # do the tests notice changes to the changed lines?
 cargo xtask fault-test
 cargo xtask deny
+cargo xtask fuzz
 ```
 
-Pinned tools are in [dev-tools.toml](dev-tools.toml). Fixture runs are synthetic and do not use subscriptions.
+On a Mac, `scripts/devtools.py docker cargo xtask instructions` runs the Linux-only tools in a container. [AGENTS.md](AGENTS.md) says which check belongs to which change and what the exit codes mean. Pinned versions are in [dev-tools.toml](dev-tools.toml). Fixture runs are synthetic and do not use subscriptions.
 
 Source archive:
 

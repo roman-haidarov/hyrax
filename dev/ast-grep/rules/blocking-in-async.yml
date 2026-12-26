@@ -1,0 +1,41 @@
+# By text, not by type: a call through a wrapper is not seen. What it does see is worth having.
+id: blocking-in-async
+language: rust
+severity: warning
+message: Blocking call on an async worker thread; move it into tokio::task::spawn_blocking
+files: ["crates/hyrax/src/**"]
+# Command handling in main.rs reads its arguments before any worker runs.
+ignores: [crates/hyrax/src/main.rs]
+rule:
+  kind: call_expression
+  any:
+    - has: { field: function, regex: '^((::)?std::)?(fs::)?(File|OpenOptions|DirBuilder)::\w+$' }
+    - has: { field: function, regex: '^((::)?std::)?fs::\w+$' }
+    - has: { field: function, regex: '^(::)?std::(fs|net|process)::' }
+    - has: { field: function, regex: '^((::)?std::)?thread::sleep$' }
+    - has: { field: function, regex: '^((crate|super)::)?artifact::(file_hash|publish|private_dir)$' }
+    - has: { field: function, regex: '^((crate|super)::)?(git|snapshot)::\w+$' }
+    - has:
+        field: function
+        kind: field_expression
+        has: { field: field, regex: ^(sync_all|sync_data)$ }
+  inside:
+    any:
+      - kind: function_item
+        has: { kind: function_modifiers, regex: \basync\b }
+      - kind: async_block
+    # A closure runs where its caller runs it, so look through it, except for these callers.
+    stopBy:
+      any:
+        - kind: function_item
+        - kind: closure_expression
+          inside:
+            kind: arguments
+            inside:
+              kind: call_expression
+              has: { field: function, regex: '(^|::|\.)(spawn_blocking|block_in_place|spawn|blocking)$' }
+  not:
+    inside:
+      kind: mod_item
+      has: { field: name, regex: ^tests$ }
+      stopBy: end

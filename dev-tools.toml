@@ -3,10 +3,17 @@ cargo-nextest = "0.9.152"
 cargo-deny = "0.22.3"
 cargo-llvm-cov = "0.9.4"
 cargo-bloat = "0.12.1"
+cargo-shear = "1.14.1"
+cargo-mutants = "27.1.0"
+cargo-fuzz = "0.13.2"
+ast-grep = "0.51.4"
+jscpd = "5.4.4"
+gungraun-runner = "0.20.1"
 hyperfine = "1.19.0"
+samply = "0.13.1"
 
 [toolchains]
 stable = "1.100.1"
 
 [future_diagnostics]
-status = "not implemented; release blocked"
+status = "loom, tokio-console, soak, resource-check and leak-check are not implemented; release blocked"

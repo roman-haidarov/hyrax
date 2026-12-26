@@ -1,0 +1,16 @@
+id: sql-is-static
+valid:
+  - 'fn f() { db.execute("DELETE FROM runs WHERE id=?1", [id]); }'
+  - 'fn f() { db.execute_batch(SCHEMA); }'
+  - 'fn f() { db.execute_batch(&schema::V2); }'
+  - 'fn f() { db.query_row(&format!("SELECT {COLUMNS} FROM runs WHERE id=?1"), [id], row); }'
+  - 'fn f() { execute(root, task); }'
+  - 'fn f() { self.execute(&dir, spec, None, timeout, None); }'
+  - 'fn f() { statement.query_map([run], |row| row.get(0)); }'
+invalid:
+  - 'fn f() { db.execute(&format!("DELETE FROM runs WHERE id={id}"), []); }'
+  - 'fn f() { db.execute(&format!("DELETE FROM runs WHERE id={}", id), []); }'
+  - 'fn f() { db.execute(&sql, []); }'
+  - 'fn f() { db.execute(sql, []); }'
+  - 'fn f() { db.prepare(&("SELECT ".to_owned() + name)); }'
+  - 'fn f() { db.execute(if all { "DELETE FROM runs" } else { sql }, []); }'

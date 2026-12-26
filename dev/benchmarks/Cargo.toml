@@ -1,0 +1,25 @@
+# A workspace of its own, so that Gungraun is in neither the lockfile nor the builds of Hyrax.
+[package]
+name = "hyrax-benchmarks"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+gungraun = "=0.20.1"
+hyrax = { path = "../../crates/hyrax" }
+serde_json = "1"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[[bench]]
+name = "instructions"
+harness = false
+
+[profile.bench]
+lto = "thin"
+codegen-units = 1
+debug = 1

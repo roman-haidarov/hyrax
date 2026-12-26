@@ -1,0 +1,164 @@
+{
+  "ast-grep": {
+    "linux-aarch64": {
+      "member": "ast-grep",
+      "sha256": "f69f77886e2facaf1ef953566f2dc50cbdc8a6ee0f491d77bbb213443fc7113b",
+      "url": "https://github.com/ast-grep/ast-grep/releases/download/0.51.4/app-aarch64-unknown-linux-gnu.zip"
+    },
+    "linux-x86_64": {
+      "member": "ast-grep",
+      "sha256": "d45e3e09868fe7feda84a8d3ea507529c651b5a251e4a39b628a4030180b02e1",
+      "url": "https://github.com/ast-grep/ast-grep/releases/download/0.51.4/app-x86_64-unknown-linux-gnu.zip"
+    },
+    "macos-aarch64": {
+      "member": "ast-grep",
+      "sha256": "84f40ecf1732d4c3adf62a1a5e4b4d02f825f05cf82acdfcd71a85e7100fea2c",
+      "url": "https://github.com/ast-grep/ast-grep/releases/download/0.51.4/app-aarch64-apple-darwin.zip"
+    }
+  },
+  "cargo-deny": {
+    "linux-aarch64": {
+      "member": "cargo-deny",
+      "sha256": "7058ed596d0c395c793f8b9da2a5f9c1701bcf80988bead0e3774b30fc15b68d",
+      "url": "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/cargo-deny-0.22.3-aarch64-unknown-linux-musl.tar.gz"
+    },
+    "linux-x86_64": {
+      "member": "cargo-deny",
+      "sha256": "f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c",
+      "url": "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/cargo-deny-0.22.3-x86_64-unknown-linux-musl.tar.gz"
+    },
+    "macos-aarch64": {
+      "member": "cargo-deny",
+      "sha256": "be9bf38764d7b87998a27cd1897e507161bd6ac18fca12609cb292b6853ba4c9",
+      "url": "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/cargo-deny-0.22.3-aarch64-apple-darwin.tar.gz"
+    }
+  },
+  "cargo-fuzz": {
+    "linux-x86_64": {
+      "member": "cargo-fuzz",
+      "sha256": "b5b704018b63e0f151c17a057ac53b5111e1db545d1b9f72fee79f08a545931c",
+      "url": "https://github.com/rust-fuzz/cargo-fuzz/releases/download/0.13.2/cargo-fuzz-0.13.2-x86_64-unknown-linux-musl.tar.gz"
+    }
+  },
+  "cargo-llvm-cov": {
+    "linux-aarch64": {
+      "member": "cargo-llvm-cov",
+      "sha256": "b167ba9b715c7d250583b39e7f5c69ede91e68eafe0d40d2b447b13bb4278505",
+      "url": "https://github.com/taiki-e/cargo-llvm-cov/releases/download/v0.9.4/cargo-llvm-cov-aarch64-unknown-linux-musl.tar.gz"
+    },
+    "linux-x86_64": {
+      "member": "cargo-llvm-cov",
+      "sha256": "bbb821cd0a04d712d80a667724b86139373fdf534e51cdbf158ece6d90613267",
+      "url": "https://github.com/taiki-e/cargo-llvm-cov/releases/download/v0.9.4/cargo-llvm-cov-x86_64-unknown-linux-musl.tar.gz"
+    },
+    "macos-aarch64": {
+      "member": "cargo-llvm-cov",
+      "sha256": "9e913b05b0c9760dd1149be824af3f57aa2f5123d546f6a15f200bd24f48ae21",
+      "url": "https://github.com/taiki-e/cargo-llvm-cov/releases/download/v0.9.4/cargo-llvm-cov-aarch64-apple-darwin.tar.gz"
+    }
+  },
+  "cargo-mutants": {
+    "linux-x86_64": {
+      "member": "cargo-mutants",
+      "sha256": "dfe6dc37d0342c891d2829b5a695aa57c2d0edecef7e7d0399a30cc6e206411e",
+      "url": "https://github.com/sourcefrog/cargo-mutants/releases/download/v27.1.0/cargo-mutants-x86_64-unknown-linux-gnu.tar.gz"
+    }
+  },
+  "cargo-nextest": {
+    "linux-aarch64": {
+      "member": "cargo-nextest",
+      "sha256": "f168dbfe9c9c3a4b247cf10d9c260f3dac90a1373f5c4b1bfd3b0b8ac8d77095",
+      "url": "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.152/cargo-nextest-0.9.152-aarch64-unknown-linux-musl.tar.gz"
+    },
+    "linux-x86_64": {
+      "member": "cargo-nextest",
+      "sha256": "521c5f790ed07ee69d0a88403d9d86a8c8ab27977f12fc73f22aa4e7e14a0f71",
+      "url": "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.152/cargo-nextest-0.9.152-x86_64-unknown-linux-musl.tar.gz"
+    },
+    "macos-aarch64": {
+      "member": "cargo-nextest",
+      "sha256": "2fadf57df4243e691f088ee3bff4f4ab9af16da0c95a1db84b5cb1685e098a76",
+      "url": "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.152/cargo-nextest-0.9.152-universal-apple-darwin.tar.gz"
+    }
+  },
+  "cargo-shear": {
+    "linux-aarch64": {
+      "member": "cargo-shear",
+      "sha256": "7b8c61cca4f2628cbc847ba4dfda37924b8dd2dba8ba19fe4107797f87e6b3ea",
+      "url": "https://github.com/Boshen/cargo-shear/releases/download/v1.14.1/cargo-shear-aarch64-unknown-linux-musl.tar.gz"
+    },
+    "linux-x86_64": {
+      "member": "cargo-shear",
+      "sha256": "7b4cec5ec12e22717670721ace1edbd97a65cb9e08864466d292a3009bb85d1a",
+      "url": "https://github.com/Boshen/cargo-shear/releases/download/v1.14.1/cargo-shear-x86_64-unknown-linux-musl.tar.gz"
+    },
+    "macos-aarch64": {
+      "member": "cargo-shear",
+      "sha256": "925a8e005a4966ce1e3f63d70743dbc68dd16e3369eea9aa91cfcb3ba61727cf",
+      "url": "https://github.com/Boshen/cargo-shear/releases/download/v1.14.1/cargo-shear-aarch64-apple-darwin.tar.gz"
+    }
+  },
+  "gungraun-runner": {
+    "linux-aarch64": {
+      "member": "gungraun-runner",
+      "sha256": "8cc48dc9e2e62e5547cb644955da342d81ee05d3fd4fedb4a125776f1ae3caad",
+      "url": "https://github.com/gungraun/gungraun/releases/download/v0.20.1/gungraun-runner-v0.20.1-aarch64-unknown-linux-gnu.tar.gz"
+    },
+    "linux-x86_64": {
+      "member": "gungraun-runner",
+      "sha256": "1a9c10fab531141c4b6901db4eda38336528ffda28964b5fdc6ac20e0b95b308",
+      "url": "https://github.com/gungraun/gungraun/releases/download/v0.20.1/gungraun-runner-v0.20.1-x86_64-unknown-linux-musl.tar.gz"
+    }
+  },
+  "hyperfine": {
+    "linux-aarch64": {
+      "member": "hyperfine",
+      "sha256": "7f9c0522e1acf869e0558e085c43f2cea3e30e4f7a4b7bc3d5540cbdee7b4273",
+      "url": "https://github.com/sharkdp/hyperfine/releases/download/v1.19.0/hyperfine-v1.19.0-aarch64-unknown-linux-gnu.tar.gz"
+    },
+    "linux-x86_64": {
+      "member": "hyperfine",
+      "sha256": "825287143f397774093539ca2458854ab3735c0e8a1aaf075c22edce7d261556",
+      "url": "https://github.com/sharkdp/hyperfine/releases/download/v1.19.0/hyperfine-v1.19.0-x86_64-unknown-linux-musl.tar.gz"
+    },
+    "macos-aarch64": {
+      "member": "hyperfine",
+      "sha256": "502e7c7f99e7e1919321eaa23a4a694c34b1b92d99cbd773a4a2497e100e088f",
+      "url": "https://github.com/sharkdp/hyperfine/releases/download/v1.19.0/hyperfine-v1.19.0-aarch64-apple-darwin.tar.gz"
+    }
+  },
+  "jscpd": {
+    "linux-aarch64": {
+      "member": "jscpd",
+      "sha256": "26be5a9c7b22f458e83ab1e51b72707712831bc7dbe81fc057abd5e7d2b64f16",
+      "url": "https://registry.npmjs.org/jscpd-linux-arm64-musl/-/jscpd-linux-arm64-musl-5.4.4.tgz"
+    },
+    "linux-x86_64": {
+      "member": "jscpd",
+      "sha256": "ef07b354791ca5c47ec466c46a30d83a8ae0e78ea39d53e4db561bc1c987b07a",
+      "url": "https://registry.npmjs.org/jscpd-linux-x64-musl/-/jscpd-linux-x64-musl-5.4.4.tgz"
+    },
+    "macos-aarch64": {
+      "member": "jscpd",
+      "sha256": "4b3490cbb0ea42731e814dc3483e5e272fd3858128854d8db635f2fe4afa25fc",
+      "url": "https://registry.npmjs.org/jscpd-darwin-arm64/-/jscpd-darwin-arm64-5.4.4.tgz"
+    }
+  },
+  "samply": {
+    "linux-aarch64": {
+      "member": "samply",
+      "sha256": "aa465162b62830168775b7ff4804bc35049436dcbc29bb3d1ea9f580380ea06a",
+      "url": "https://github.com/mstange/samply/releases/download/samply-v0.13.1/samply-aarch64-unknown-linux-gnu.tar.xz"
+    },
+    "linux-x86_64": {
+      "member": "samply",
+      "sha256": "691f48f3b3ece38d6fc0d93ce2143fd8ca5621fe627ebc4c13f1f0081fcb6480",
+      "url": "https://github.com/mstange/samply/releases/download/samply-v0.13.1/samply-x86_64-unknown-linux-musl.tar.xz"
+    },
+    "macos-aarch64": {
+      "member": "samply",
+      "sha256": "7597239aa3769e75058be5ed359dbfe067f5e7714a5f052c45dd81d509aec17f",
+      "url": "https://github.com/mstange/samply/releases/download/samply-v0.13.1/samply-aarch64-apple-darwin.tar.xz"
+    }
+  }
+}
