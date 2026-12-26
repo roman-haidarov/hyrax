@@ -161,10 +161,10 @@ jobs:
         with: { cache: analyzers, tools: cargo-nextest cargo-shear cargo-mutants ast-grep jscpd, components: rustfmt clippy }
       - run: python3 -B scripts/devtools.py selftest
 
+  # What compiles only on macOS is seen nowhere else. These runners can queue for a long time.
   mac:
-    # Its runners queue for a long time: run the tests locally before a release, or start this
-    # workflow by hand.
-    if: github.event_name == 'workflow_dispatch'
+    if: needs.base.outputs.code == 'true'
+    timeout-minutes: 60
     needs: base
     runs-on: macos-15
     env:
