@@ -707,6 +707,8 @@ async fn supervise_worker(
     })
 }
 
+const TERM_GRACE: Duration = Duration::from_millis(if cfg!(test) { 300 } else { 3_000 });
+
 async fn stop_child(
     child: &mut Child,
     expected: &ProcessIdentity,
@@ -733,7 +735,7 @@ async fn stop_child(
         uncertain = true;
         let _ = child.start_kill();
     }
-    match tokio::time::timeout(Duration::from_secs(3), child.wait()).await {
+    match tokio::time::timeout(TERM_GRACE, child.wait()).await {
         Ok(status) => Ok((status?, uncertain)),
         Err(_) => {
             if identity(expected.pid)

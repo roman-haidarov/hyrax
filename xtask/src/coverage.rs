@@ -31,43 +31,75 @@ const SCENARIOS: [(&str, &str, &str); 9] = [
 
 type Lines = BTreeMap<String, BTreeMap<usize, u64>>;
 
+/// What `cargo llvm-cov nextest` sets for itself. With it, listing and running the tests share one
+/// build instead of two.
+fn environment(root: &Path, build: &Path) -> Result<Vec<(String, String)>, Fail> {
+    let mut command = tools::command("cargo", &["llvm-cov", "show-env"], root);
+    command.env("CARGO_TARGET_DIR", build);
+    let text = tools::text(command)?;
+    let variables: Option<Vec<_>> = text.lines().map(variable).collect();
+    let variables = variables.ok_or("cargo llvm-cov show-env: a line is not NAME=value")?;
+    if variables
+        .iter()
+        .any(|(name, _)| name == "LLVM_PROFILE_FILE")
+    {
+        return Ok(variables);
+    }
+    Err("cargo llvm-cov show-env does not say where the profiles go".into())
+}
+
+fn variable(line: &str) -> Option<(String, String)> {
+    let (name, value) = line.split_once('=')?;
+    let quoted = value
+        .strip_prefix('\'')
+        .and_then(|value| value.strip_suffix('\''));
+    let value = quoted.unwrap_or(value);
+    (!value.contains('\'')).then(|| (name.to_owned(), value.to_owned()))
+}
+
 pub fn coverage(root: &Path) -> Check {
     tools::require("cargo-llvm-cov", root)?;
     tools::require("cargo-nextest", root)?;
     let directory = tools::target_dir(root).join("coverage-check");
     tools::fresh_directory(&directory)?;
     let report = directory.join("coverage.lcov");
-    // --no-report deliberately retains old profiles. Clean first to certify this run only.
-    tools::cargo(&["llvm-cov", "clean", "--workspace"], root)?;
+    let build = tools::target_dir(root).join("llvm-cov-target");
+    let environment = environment(root, &build)?;
+    let instrumented = |args: &[&str]| {
+        let mut command = tools::command("cargo", args, root);
+        command
+            .env("CARGO_TARGET_DIR", &build)
+            .envs(environment.iter().cloned());
+        command
+    };
+    // Profiles of earlier runs would count as well.
+    tools::text(instrumented(&["llvm-cov", "clean", "--workspace"]))?;
     strays(root, |path| std::fs::remove_file(path))?;
     let options = [
         "--locked",
         "--workspace",
+        "--all-targets",
         "--features",
         "hyrax/test-support",
     ];
     let list = ["nextest", "list", "--message-format", "json"];
-    let inventory = tools::text(tools::command(
-        "cargo",
-        &[&list[..], &options].concat(),
-        root,
-    ))?;
+    let inventory = tools::text(instrumented(&[&list[..], &options].concat()))?;
     let expected = expected_tests(&inventory)?;
     let run = [
-        "llvm-cov",
         "nextest",
-        "--no-report",
+        "run",
         "--no-tests=fail",
         "--no-fail-fast",
+        "--test-threads",
+        crate::THREADS,
         "--message-format",
         "libtest-json-plus",
     ];
-    let mut command = tools::command("cargo", &[&run[..], &options].concat(), root);
-    let run = command
+    let run = instrumented(&[&run[..], &options].concat())
         .env("NEXTEST_EXPERIMENTAL_LIBTEST_JSON", "1")
         .stderr(std::process::Stdio::inherit())
         .output()
-        .map_err(|e| format!("cargo llvm-cov: {e}"))?;
+        .map_err(|e| format!("cargo nextest: {e}"))?;
     if !run.status.success() {
         return Err(Fail::Failed(format!("the tests: {}", run.status)));
     }
@@ -78,10 +110,9 @@ pub fn coverage(root: &Path) -> Check {
     verify_tests(&expected, &actual)?;
     // Hyrax starts its children with an empty environment, so they do not hear where to put their
     // counts and leave them where they stand. Without them a fifth of the code looks untested.
-    let profiles = tools::target_dir(root).join("llvm-cov-target");
     let children = strays(root, |path| {
         let name = path.file_name().unwrap_or_default();
-        std::fs::copy(path, profiles.join(name)).and_then(|_| std::fs::remove_file(path))
+        std::fs::copy(path, build.join(name)).and_then(|_| std::fs::remove_file(path))
     })?;
     let path = report.to_string_lossy();
     // Files under tests/ are left out by default, and with them the proof that they ran.
@@ -94,7 +125,7 @@ pub fn coverage(root: &Path) -> Check {
         "--output-path",
         &path,
     ];
-    tools::cargo(&args, root)?;
+    tools::text(instrumented(&args))?;
     let text =
         std::fs::read_to_string(&report).map_err(|e| format!("{}: {e}", report.display()))?;
     let lines = parse(&text, root)?;
@@ -362,6 +393,16 @@ mod tests {
         )
         .unwrap();
         assert!(verify_tests(&inventory, &only).is_err());
+    }
+
+    #[test]
+    fn the_variables_of_cargo_llvm_cov_are_read() {
+        let pair = |name: &str, value: &str| Some((name.to_owned(), value.to_owned()));
+        assert_eq!(variable("A='/x y/%p'"), pair("A", "/x y/%p"));
+        assert_eq!(variable("B=--cfg=c"), pair("B", "--cfg=c"));
+        for line in ["export", "A='it'\\''s'", "A='open"] {
+            assert_eq!(variable(line), None, "{line}");
+        }
     }
 
     #[test]

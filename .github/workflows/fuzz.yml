@@ -23,3 +23,15 @@ jobs:
         with:
           name: crashes-${{ matrix.sanitizer }}
           path: target/fuzz/crashes
+
+  analyzers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/prepare
+        with: { cache: analyzers, tools: cargo-nextest cargo-shear cargo-mutants ast-grep jscpd, components: rustfmt clippy }
+      - run: python3 -B scripts/devtools.py selftest

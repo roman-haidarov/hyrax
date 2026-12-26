@@ -83,6 +83,8 @@ enum Task {
     ReleaseCheck,
 }
 
+/// More than most machines have cores: the end-to-end tests mostly wait for processes.
+const THREADS: &str = "8";
 const FAULT_TESTS: &str = "\
     binary(supervisor) | binary(container_ownership) | binary(utility_process) | \
     binary(review_regressions) | binary(round3_regressions) | binary(final_regressions) | \
@@ -186,7 +188,7 @@ fn execute(root: &Path, base: &str, task: Task) -> Check {
             Ok(json!({"lint":lint,"unit":unit}))
         }
         Task::Test => {
-            let options = ["--workspace", "--test-threads", "4", "--no-fail-fast"];
+            let options = ["--workspace", "--test-threads", THREADS, "--no-fail-fast"];
             let nextest = nextest(
                 &[&options[..], &features, &["--all-targets"]].concat(),
                 root,
@@ -223,7 +225,7 @@ fn execute(root: &Path, base: &str, task: Task) -> Check {
                 "--package",
                 "hyrax",
                 "--test-threads",
-                "4",
+                THREADS,
                 "-E",
                 FAULT_TESTS,
             ];

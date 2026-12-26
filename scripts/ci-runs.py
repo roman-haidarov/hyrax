@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Ask GitHub which revisions passed CI. Runs inside the workflows, with their GH_TOKEN.
 
-  ci-runs.py base [--given REV]   print sha=<the revision that this one is compared with>
+  ci-runs.py base [--given REV]   print sha=<the revision that this one is compared with>, and
+                                  which kinds of files have changed since then
   ci-runs.py passed --sha SHA     wait until CI has passed for this commit, or fail
 """
 import argparse
@@ -36,6 +37,27 @@ def base(given):
     return None
 
 
+TOOLS = ('xtask/', 'dev/', 'scripts/', '.cargo/', '.config/', '.github/workflows/ci.yml', '.github/actions/',
+         'clippy.toml', 'dev-tools.toml', 'rust-toolchain.toml', 'tests/ci_runs_checks.py')
+
+
+def changed(sha):
+    """What a job reads has to be the same as in a revision that passed, or the job has to run. The
+    owner can also name a revision that never passed, so a start by hand skips nothing."""
+    if os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch':
+        return {'code': True, 'source': True, 'tools': True}
+    done = git('diff', '--name-only', '--no-renames', '-z', sha, 'HEAD')
+    if done.returncode != 0:
+        sys.exit(f'::error::{done.stderr.strip()}')
+    names = [name for name in done.stdout.split('\0') if name]
+    return {
+        'code': any(not name.endswith('.md') and not name.startswith('docs/') for name in names),
+        # What `cargo xtask mutants` mutates.
+        'source': any(name.startswith('crates/') and '/src/' in name for name in names),
+        'tools': any(name.startswith(TOOLS) for name in names),
+    }
+
+
 def passed(sha, pause=60):
     """A tag is often pushed together with its commit, so CI may still be running, or not even
     listed yet. The newest run decides; the job has a time limit."""
@@ -66,6 +88,8 @@ def main():
     if not sha:
         sys.exit('::error::No earlier revision passed CI. The owner can start this workflow by hand and name one.')
     print(f'sha={sha}')
+    for kind, is_changed in changed(sha).items():
+        print(f'{kind}={str(is_changed).lower()}')
 
 
 if __name__ == '__main__':

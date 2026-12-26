@@ -34,7 +34,7 @@ Act on what a tool reports, not on an opinion about the code. Install the pinned
 
 A surviving mutant means that no test notices the change. Add the test, or rewrite the code so that the mutant makes a difference. `--all-tests` gives survivors of the unit tests to the integration tests too. A test that hangs is a failed test after two minutes (`.config/nextest.toml`).
 
-CI compares with the last revision of main that passed it, so a red commit stays red until it is fixed, whatever is pushed on top. What cannot be fixed, such as a mutant that changes nothing or a slowdown that is worth it, only the owner accepts: start the CI workflow by hand with that revision as `base`. Report it and stop there; do not start it yourself. A release waits for CI of exactly its commit.
+CI compares with the last revision of main that passed it, so a red commit stays red until it is fixed, whatever is pushed on top. It skips a job when nothing that the job reads has changed since then. What cannot be fixed, such as a mutant that changes nothing or a slowdown that is worth it, only the owner accepts: start the CI workflow by hand with that revision as `base`. Report it and stop there; do not start it yourself. A release waits for CI of exactly its commit.
 
 ## Speed
 

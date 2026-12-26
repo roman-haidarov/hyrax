@@ -13,6 +13,9 @@ permissions:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+env:
+  # Hyrax hashes its own executable, and debug information makes that four times larger.
+  CARGO_PROFILE_DEV_DEBUG: 0
 jobs:
   base:
     # New findings, mutants and slowdowns are counted from the last revision of main that passed
@@ -23,6 +26,10 @@ jobs:
       actions: read
     outputs:
       sha: ${{ steps.base.outputs.sha }}
+      # Kinds of files that differ from that revision; a job that reads none of them is skipped.
+      code: ${{ steps.base.outputs.code }}
+      source: ${{ steps.base.outputs.source }}
+      tools: ${{ steps.base.outputs.tools }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: { fetch-depth: 0 }
@@ -55,91 +62,117 @@ jobs:
           test "$(uname -m)" = arm64
           cargo build --locked --release --bin hyrax --target aarch64-apple-darwin
 
-  correctness:
-    strategy:
-      matrix:
-        # macOS arm64 runners queue for a long time: run these tests locally before a
-        # release, or start this workflow by hand.
-        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-24.04", "macos-15"]' || '["ubuntu-24.04"]') }}
+  lint:
     needs: base
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-24.04
     env:
       BASE: ${{ needs.base.outputs.sha }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: { fetch-depth: 0 }
-      - name: Toolchain
-        run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
-      - name: Pinned tools
-        run: python3 -B scripts/devtools.py install cargo-nextest cargo-shear ast-grep jscpd
-      - name: Lint
-        run: cargo xtask lint --base "$BASE"
-      - name: Correctness and doctests
-        run: cargo xtask test
-      - name: Schema contract
-        run: cargo xtask schemas
-      - name: Seeded repository tooling
-        run: python3 -B scripts/seeded-repo.py selftest
+      - uses: ./.github/actions/prepare
+        with: { cache: lint, tools: cargo-shear ast-grep jscpd cargo-deny, components: rustfmt clippy }
+      - run: cargo xtask lint --base "$BASE"
+      - run: cargo xtask deny --base "$BASE"
+      - run: cargo xtask schemas
+      - run: python3 -B scripts/seeded-repo.py selftest
       - name: Verify delivered source archive
         run: |
           python3 -B scripts/package.py --check
           python3 -B scripts/package.py --output "$RUNNER_TEMP/hyrax-source.zip"
 
-  analyzers:
-    # A tool that stopped finding things looks like clean code.
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with: { fetch-depth: 0 }
-      - run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
-      - run: python3 -B scripts/devtools.py install cargo-nextest cargo-shear cargo-mutants ast-grep jscpd
-      - run: python3 -B scripts/devtools.py selftest
-
-  dependencies:
+  # Every test, once, in a build that counts what they reach.
+  tests:
     needs: base
+    if: needs.base.outputs.code == 'true'
     runs-on: ubuntu-24.04
-    env:
-      BASE: ${{ needs.base.outputs.sha }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: { fetch-depth: 0 }
-      - run: rustup toolchain install 1.100.1 --profile minimal
-      - run: python3 -B scripts/devtools.py install cargo-deny
-      - run: cargo xtask deny --base "$BASE"
-
-  # Everything but 0 blocks. A change to which a check does not apply also gives 0, with a status
-  # of its own in the uploaded result.
-  changes:
-    needs: base
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { check: mutants, tools: cargo-mutants cargo-nextest, options: --all-tests --shard 1/4 }
-          - { check: mutants, tools: cargo-mutants cargo-nextest, options: --all-tests --shard 2/4 }
-          - { check: mutants, tools: cargo-mutants cargo-nextest, options: --all-tests --shard 3/4 }
-          - { check: mutants, tools: cargo-mutants cargo-nextest, options: --all-tests --shard 4/4 }
-          - { check: instructions, tools: gungraun-runner, system: valgrind libc6-dbg }
-          - { check: coverage, tools: cargo-llvm-cov cargo-nextest }
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    env:
-      BASE: ${{ needs.base.outputs.sha }}
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with: { fetch-depth: 0 }
-      - run: rustup toolchain install 1.100.1 --profile minimal --component llvm-tools
-      - if: matrix.system
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ${{ matrix.system }}
-      - run: python3 -B scripts/devtools.py install ${{ matrix.tools }}
-      - run: python3 -B scripts/devtools.py doctor ${{ matrix.check }}
-      - run: cargo xtask ${{ matrix.check }} ${{ matrix.options }} --base "$BASE"
+      - uses: ./.github/actions/prepare
+        with: { cache: tests, tools: cargo-llvm-cov cargo-nextest, components: llvm-tools }
+      - run: python3 -B scripts/devtools.py doctor coverage
+      - run: cargo xtask coverage
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ${{ matrix.check }}-${{ strategy.job-index }}
+          name: coverage
+          path: |
+            perf/results/local
+            target/coverage-check
+
+  mutants:
+    needs: base
+    if: needs.base.outputs.source == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    timeout-minutes: 120
+    runs-on: ubuntu-24.04
+    env:
+      BASE: ${{ needs.base.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/prepare
+        with: { cache: mutants, tools: cargo-mutants cargo-nextest }
+      - run: python3 -B scripts/devtools.py doctor mutants
+      - run: cargo xtask mutants --all-tests --shard ${{ matrix.shard }}/4 --base "$BASE"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mutants-${{ matrix.shard }}
+          path: |
+            perf/results/local
+            target/mutants/mutants.out
+
+  instructions:
+    needs: base
+    if: needs.base.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      BASE: ${{ needs.base.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/prepare
+        with: { cache: instructions, tools: gungraun-runner }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends valgrind libc6-dbg
+      - run: python3 -B scripts/devtools.py doctor instructions
+      - run: cargo xtask instructions --base "$BASE"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: instructions
           path: |
             perf/results/local
             target/instructions/report.json
-            target/mutants/mutants.out
-            target/coverage-check
+
+  # A tool that stopped finding things looks like clean code. Also every night, in fuzz.yml.
+  analyzers:
+    needs: base
+    if: needs.base.outputs.tools == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/prepare
+        with: { cache: analyzers, tools: cargo-nextest cargo-shear cargo-mutants ast-grep jscpd, components: rustfmt clippy }
+      - run: python3 -B scripts/devtools.py selftest
+
+  mac:
+    # Its runners queue for a long time: run the tests locally before a release, or start this
+    # workflow by hand.
+    if: github.event_name == 'workflow_dispatch'
+    needs: base
+    runs-on: macos-15
+    env:
+      BASE: ${{ needs.base.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/prepare
+        with: { cache: mac, tools: cargo-nextest cargo-shear ast-grep jscpd, components: rustfmt clippy }
+      - run: cargo xtask lint --base "$BASE"
+      - run: cargo xtask test

@@ -426,7 +426,7 @@ class Trial:
         try:
             report = json.loads((self.build / 'lint/report.json').read_text(encoding='utf-8'))
         except (OSError, ValueError):
-            report = {'findings': [], 'raised_baseline': []}
+            report = {'findings': [], 'new_debt': [], 'raised_baseline': []}
         return result, report, text
 
     def expect(self, name, passed, text):
@@ -436,47 +436,39 @@ class Trial:
             print(text[-4000:])
 
     def found(self, report, rule, file, marker):
-        """The planted defect itself: a finding with this rule, whose lines hold this text."""
+        """The planted defect itself: a finding with this rule that fails lint, whose lines hold this text."""
         lines = (self.tree / file).read_text(encoding='utf-8').splitlines()
-        return any(finding['rule'] == rule and finding['file'] == file
+        def fails(finding):
+            fingerprint = ' | '.join(finding[key] for key in ('rule', 'file', 'item', 'code'))
+            return finding['kind'] == 'error' or fingerprint in report['new_debt']
+        return any(finding['rule'] == rule and finding['file'] == file and fails(finding)
                    and (marker is None or marker in '\n'.join(lines[finding['line'] - 1:finding['last_line']]))
-                   for finding in report['findings'] if finding['kind'] != 'advice')
+                   for finding in report['findings'])
 
 
 def lint_trials(trial):
+    """Everything at once: a run takes seconds, and each defect has to be found by itself."""
     module = f'{SRC}/retention.rs'
-    for name, code, rule, marker in PLANTED:
-        append(trial.tree / module, f'\n{code}\n')
-        result, report, text = trial.lint()
-        trial.expect(f'{name} -> {rule}', result['status'] == 'failed' and trial.found(report, rule, module, marker), text)
-        trial.reset()
-
-    append(trial.tree / module, COPIED)
+    planted = [(name, code.replace('planted', f'planted_{number}'), rule, marker)
+               for number, (name, code, rule, marker) in enumerate(PLANTED)]
+    append(trial.tree / module, ''.join(f'\n{code}\n' for _, code, _, _ in planted) + COPIED)
     append(trial.tree / f'{SRC}/roles.rs', COPIED)
-    result, report, text = trial.lint()
-    trial.expect('copied code -> jscpd', result['status'] == 'failed' and trial.found(report, 'jscpd', module, 'planted'), text)
-    trial.reset()
-
     replace(trial.tree / 'crates/hyrax/Cargo.toml', '[dependencies]\n', '[dependencies]\nmemchr = "2"\n')
     subprocess.run(['cargo', 'metadata', '--format-version=1'], cwd=trial.tree, env=trial.env, capture_output=True)
     (trial.tree / SRC / 'orphan.rs').write_text('fn orphan() {}\n')
     result, report, text = trial.lint()
+    trial.expect('a tree with defects fails', result['status'] == 'failed', text)
+    for number, (name, _, rule, marker) in enumerate(planted):
+        marker = marker and marker.replace('planted', f'planted_{number}')
+        trial.expect(f'{name} -> {rule}', trial.found(report, rule, module, marker), text)
+    trial.expect('copied code -> jscpd', trial.found(report, 'jscpd', module, 'planted('), text)
     messages = ' '.join(finding['message'] for finding in report['findings'] if finding['kind'] == 'error')
-    trial.expect('an unused dependency -> cargo-shear', result['status'] == 'failed' and '`memchr`' in messages, text)
+    trial.expect('an unused dependency -> cargo-shear', '`memchr`' in messages, text)
     trial.expect('a file that no module includes -> cargo-shear', 'src/orphan.rs' in messages, text)
     trial.reset()
 
 
 def baseline_trials(trial):
-    baseline = trial.tree / 'dev/quality-baseline.json'
-    values = json.loads(baseline.read_text(encoding='utf-8'))
-    key = next(key for key, value in values.items() if value['size'] >= 10)
-    values[key]['size'] += 1
-    baseline.write_text(json.dumps(values), encoding='utf-8')
-    result, report, text = trial.lint()
-    trial.expect('even a one-point allowance increase fails', result['status'] == 'failed'
-                 and key in report['raised_baseline'], text)
-    trial.reset()
     old = '.expect("static credential prefixes build")'
     replace(trial.tree / SRC / 'snapshot.rs', old, '.unwrap_or_else(|_| std::process::abort())')
     replace(trial.tree / SRC / 'snapshot.rs', '#[cfg(test)]\nmod tests {',
@@ -485,10 +477,16 @@ def baseline_trials(trial):
     trial.expect('a new finding in exchange for an old one', result['status'] == 'failed'
                  and trial.found(report, 'clippy::expect_used', f'{SRC}/snapshot.rs', 'value.expect'), text)
     raised, text = trial.xtask('baseline', '--accept-increase')
+    baseline = trial.tree / 'dev/quality-baseline.json'
+    values = json.loads(baseline.read_text(encoding='utf-8'))
+    key = next(key for key, value in values.items() if value['size'] >= 10)
+    values[key]['size'] += 1
+    baseline.write_text(json.dumps(values), encoding='utf-8')
     result, report, text = trial.lint()
     trial.expect('a raised baseline', raised['status'] == 'passed' and result['status'] == 'failed'
                  and any('planted' in entry for entry in report['raised_baseline']), text)
-    (trial.tree / 'dev/quality-baseline.json').unlink()
+    trial.expect('even an allowance that is one point higher', key in report['raised_baseline'], text)
+    baseline.unlink()
     result, text = trial.xtask('lint')
     trial.expect('a missing baseline', result['status'] == 'broken', text)
     trial.reset()
@@ -501,11 +499,14 @@ def mutant_trials(trial):
     trial.expect('a new file that no module includes -> mutants',
                  result['status'] == 'failed' and 'planted.rs' in result['error'], text)
     append(lib, 'pub mod planted;\n')
+    (trial.tree / '.cargo/mutants.toml').write_text('exclude_re = ["planted"]\n')
     status = trial.git('status', '--porcelain')
     result, text = trial.xtask('mutants')
-    trial.expect('an untracked module without a test -> mutants', result['status'] == 'failed'
+    trial.expect('an untracked module without a test, even if excluded -> mutants', result['status'] == 'failed'
                  and 'planted.rs:2' in result['error'] and 'survived' in result['error'], text)
     trial.expect('the index of the user is left alone', trial.git('status', '--porcelain') == status, status)
+    # Otherwise the next `cargo test` would run the last mutant.
+    trial.expect('mutants are built apart', (trial.build / 'mutants-build/debug').is_dir(), text)
 
     real = trial.bin / 'cargo-mutants'
     kept = real.with_name('real-cargo-mutants')
@@ -515,13 +516,6 @@ def mutant_trials(trial):
     result, text = trial.xtask('mutants')
     trial.expect('cargo-mutants that reports nothing', result['status'] == 'broken', text)
     kept.replace(real)
-    trial.reset()
-
-    (trial.tree / SRC / 'planted.rs').write_text('pub fn planted(n: u8) -> bool {\n    n > 3\n}\n')
-    append(lib, 'pub mod planted;\n')
-    (trial.tree / '.cargo/mutants.toml').write_text('exclude_re = ["planted"]\n')
-    result, text = trial.xtask('mutants')
-    trial.expect('excluded mutants are tested all the same', result['status'] == 'failed', text)
     trial.reset()
 
     append(lib, '// A comment.\n')

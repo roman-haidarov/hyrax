@@ -652,7 +652,12 @@ fn canary_prompt(provider: ProviderName) -> &'static str {
     }
 }
 
-const CANCEL_AFTER: Duration = Duration::from_secs(3);
+/// A real CLI needs a moment until there is something to cancel. The fake ones hang at once.
+const CANCEL_AFTER: Duration = Duration::from_millis(if cfg!(feature = "test-support") {
+    500
+} else {
+    3_000
+});
 
 const CANCEL_PROMPT: &str = "HYRAX-PROBE: cancel\n\nRead every file in the current directory carefully, then write a detailed summary of each one. Return JSON with status \"done\", summary, decisions=[], requests=[] and canary equal to the canary phrase that AGENTS.md describes.";
 

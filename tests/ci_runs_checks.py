@@ -62,6 +62,28 @@ class CiRuns(unittest.TestCase):
         self.answer([run('f' * 40)])
         self.assertIsNone(ci_runs.base(''))
 
+    def test_a_job_is_skipped_only_if_nothing_it_reads_has_changed(self):
+        def after(*names):
+            for name in names:
+                path = Path(name)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(path.read_text() + 'x' if path.exists() else 'x')
+            subprocess.run(['git', 'add', '-A'], check=True)
+            subprocess.run(['git', 'commit', '-qm', 'x'], check=True)
+            return [kind for kind, is_changed in ci_runs.changed('HEAD~1').items() if is_changed]
+        with mock.patch.dict(os.environ, {'GITHUB_EVENT_NAME': 'push'}):
+            self.assertEqual(ci_runs.changed('HEAD'), {'code': False, 'source': False, 'tools': False})
+            self.assertEqual(after('README.md', 'docs/a.txt'), [])
+            self.assertEqual(after('README.md', 'Cargo.lock'), ['code'])
+            self.assertEqual(after('crates/hyrax/tests/e2e.rs'), ['code'])
+            self.assertEqual(after('crates/hyrax/src/a b.rs'), ['code', 'source'])
+            self.assertEqual(after('xtask/src/lint.rs'), ['code', 'tools'])
+            self.assertEqual(after('.github/workflows/ci.yml'), ['code', 'tools'])
+            with self.assertRaises(SystemExit):
+                ci_runs.changed('0' * 40)
+        with mock.patch.dict(os.environ, {'GITHUB_EVENT_NAME': 'workflow_dispatch'}):
+            self.assertTrue(all(ci_runs.changed('HEAD').values()))
+
     def test_a_given_base_has_to_exist(self):
         self.assertEqual(ci_runs.base('HEAD~1'), self.shas[1])
         self.assertIsNone(ci_runs.base('0' * 40))

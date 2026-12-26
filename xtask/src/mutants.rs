@@ -11,7 +11,7 @@ const SOURCES: [&str; 2] = [
     ":(glob,exclude)crates/hyrax-fakecli/**",
 ];
 const UNIT_TESTS: [&str; 2] = ["--", "--lib"];
-const ALL_TESTS: [&str; 3] = ["--", "--test-threads", "4"];
+const ALL_TESTS: [&str; 3] = ["--", "--test-threads", crate::THREADS];
 /// For the whole run of the tests. .config/nextest.toml ends a single test that hangs long before
 /// that, and the mutant counts as caught by it; what still runs into this limit is not explained.
 const SECONDS: &str = "900";
@@ -30,6 +30,9 @@ struct Run<'a> {
     root: &'a Path,
     patch: String,
     output: PathBuf,
+    /// Never the target directory of the project. cargo-mutants builds a copy of the tree, and to
+    /// Cargo that is the same package: the next `cargo test` would run the last mutant.
+    build: PathBuf,
 }
 
 impl Run<'_> {
@@ -45,8 +48,16 @@ impl Run<'_> {
         // Mutants are built once and thrown away; debug information only slows the linker.
         command
             .env("CARGO_PROFILE_DEV_DEBUG", "0")
-            .env("CARGO_PROFILE_TEST_DEBUG", "0");
+            .env("CARGO_PROFILE_TEST_DEBUG", "0")
+            .env("CARGO_TARGET_DIR", &self.build);
         command
+    }
+
+    /// Keep the dependencies, but nothing that an earlier run built from a mutant.
+    fn clean(&self) -> Result<(), Fail> {
+        let mut command = tools::command("cargo", &["clean", "--locked", "--workspace"], self.root);
+        command.env("CARGO_TARGET_DIR", &self.build);
+        tools::text(command).map(drop)
     }
 
     fn list(&self) -> Result<BTreeSet<String>, Fail> {
@@ -67,6 +78,7 @@ impl Run<'_> {
     }
 
     fn test(&self, expected: &BTreeSet<String>, tests: &[&str]) -> Result<Outcomes, Fail> {
+        self.clean()?;
         let names: Vec<_> = expected.iter().map(|name| exactly(name)).collect();
         let mut args: Vec<_> = names.iter().flat_map(|name| ["--re", name]).collect();
         args.extend(tests);
@@ -250,6 +262,7 @@ pub fn mutants(root: &Path, base: &str, all_tests: bool, shard: Shard) -> Check 
         root,
         patch: path.to_string_lossy().into_owned(),
         output,
+        build: tools::target_dir(root).join("mutants-build"),
     };
     let expected = shard.of(run.list()?);
     if expected.is_empty() {
