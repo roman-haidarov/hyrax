@@ -8,14 +8,14 @@
 
 # Hyrax
 
-Rust CLI for read-only `audit` and `review` with Claude Code, Codex, and Grok. Version 0.1.3.
+Rust CLI for read-only `audit` and `review` with Claude Code, Codex, and Grok. Version 0.1.4.
 
 ## Install
 
 macOS and Linux, arm64 and x86_64:
 
 ```bash
-curl -fsSL https://github.com/roman-haidarov/hyrax/releases/download/v0.1.3/install.sh | sh
+curl -fsSL https://github.com/roman-haidarov/hyrax/releases/download/v0.1.4/install.sh | sh
 ```
 
 This verifies the SHA-256 checksum and installs `~/.local/bin/hyrax`.
