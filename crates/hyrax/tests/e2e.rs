@@ -605,12 +605,22 @@ fn killed_owner_is_recovered_and_resumed() {
         .stderr(std::process::Stdio::null())
         .spawn()
         .unwrap();
+    // The mapper and both hanging scanners. A kill between the start of an attempt and its
+    // registration is quarantined on purpose, so wait until no start is under way.
+    let registered = || {
+        let attempts = std::fs::read_dir(env.home.join(".hyrax/runs/RUN-0001/attempts"));
+        let dirs = attempts.into_iter().flatten().flatten();
+        let files = dirs.flat_map(|dir| std::fs::read_dir(dir.path()).into_iter().flatten());
+        files
+            .flatten()
+            .filter(|f| f.file_name().to_string_lossy().ends_with("-worker.json"))
+            .count()
+    };
     let start = Instant::now();
-    while !String::from_utf8_lossy(&env.hyrax(&["logs", "RUN-0001"]).stdout).contains(" started ") {
+    while registered() < 3 {
         assert!(start.elapsed() < Duration::from_secs(30));
-        std::thread::sleep(Duration::from_millis(200));
+        std::thread::sleep(Duration::from_millis(50));
     }
-    std::thread::sleep(Duration::from_millis(500));
     child.kill().unwrap();
     child.wait().unwrap();
     std::fs::remove_file(env.home.join(".hyrax-fake/scenario")).unwrap();
