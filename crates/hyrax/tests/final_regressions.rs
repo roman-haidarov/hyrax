@@ -99,7 +99,9 @@ if pid:
  os._exit(0)
 for _ in range(30):
  if Path(sys.argv[2]).exists(): finish()
- os.write(1,b'x')
+ # The reader may close the pipe just before the stop file appears.
+ try: os.write(1,b'x')
+ except BrokenPipeError: pass
  time.sleep(.2)
 os.close(1); os.close(2)
 for _ in range(120):

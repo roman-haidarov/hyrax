@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 
-use crate::{Error, Result, artifact, config::glob_match, git};
+use crate::{Error, Result, artifact, git, glob::PathSet};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeSet,
@@ -67,9 +67,10 @@ pub struct Limits {
     pub max_files: u64,
 }
 
-pub fn is_secret_path(path: &str, extra: &[String]) -> bool {
-    BUILTIN_SECRET_GLOBS.iter().any(|g| glob_match(g, path))
-        || extra.iter().any(|g| glob_match(g, path))
+/// The paths that never leave the repository: built in, and `extra` from its configuration.
+pub fn secret_paths(extra: &[String]) -> PathSet {
+    let builtin = BUILTIN_SECRET_GLOBS.iter().copied();
+    PathSet::new(builtin.chain(extra.iter().map(String::as_str)))
 }
 
 /// Prefix, minimum token length after it, and what it is. Earlier rows win.
@@ -157,6 +158,7 @@ pub fn materialize(repo: &Path, commit: &str, dest: &Path, limits: &Limits) -> R
     }
     artifact::private_dir(dest)?;
     let tree = git::ls_tree(repo, commit)?;
+    let mut secret = secret_paths(&limits.exclude);
     let mut omitted = Vec::new();
     let mut aliases = BTreeSet::new();
     let mut wanted: Vec<(String, String, u32)> = Vec::new();
@@ -180,7 +182,7 @@ pub fn materialize(repo: &Path, commit: &str, dest: &Path, limits: &Limits) -> R
                 .err()
                 .map(|e| e.to_string())
         })
-        .or_else(|| is_secret_path(&path, &limits.exclude).then(|| "secret path policy".into()))
+        .or_else(|| secret.matches(&path).then(|| "secret path policy".into()))
         .or_else(|| {
             crate::redaction::contains(path.as_bytes(), &limits.secrets)
                 .then(|| "configured secret in path (semantically redacted)".into())
@@ -676,6 +678,7 @@ mod tests {
     }
     #[test]
     fn secret_paths_and_credentials_are_detected() {
+        let is_secret_path = |path: &str, extra: &[String]| secret_paths(extra).matches(path);
         assert!(is_secret_path(".env", &[]));
         assert!(is_secret_path("deploy/.env.production", &[]));
         assert!(is_secret_path("certs/server.pem", &[]));

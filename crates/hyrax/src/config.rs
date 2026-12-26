@@ -836,12 +836,16 @@ impl ProjectConfig {
                 )));
             }
         }
-        for g in self
-            .protected_paths
-            .iter()
-            .chain(&self.snapshot.exclude)
-            .chain(&self.egress_allow)
-        {
+        let globs = self.protected_paths.iter().chain(&self.snapshot.exclude);
+        let entries = globs.chain(&self.egress_allow);
+        // Every byte of every path costs time in proportion to the length of all globs together.
+        let length: usize = entries.clone().map(String::len).sum();
+        if entries.clone().count() > 256 || length > 16 * 1024 {
+            return Err(Error::Policy(
+                "at most 256 globs and hosts, 16 KiB together, in hyrax.toml".into(),
+            ));
+        }
+        for g in entries {
             if g.is_empty() || g.len() > 512 || g.contains(['\0', '\n']) {
                 return Err(Error::Policy("invalid glob/host entry".into()));
             }
@@ -915,53 +919,6 @@ pub fn format_duration(d: Duration) -> String {
     } else {
         format!("{s}s")
     }
-}
-
-pub fn glob_match(pattern: &str, path: &str) -> bool {
-    fn segs(s: &str) -> Vec<&str> {
-        s.split('/').filter(|p| !p.is_empty()).collect()
-    }
-    fn seg_match(p: &[u8], s: &[u8]) -> bool {
-        let (mut pi, mut si) = (0, 0);
-        let (mut star, mut mark) = (None, 0);
-        while si < s.len() {
-            if pi < p.len() && (p[pi] == b'?' || p[pi] == s[si]) {
-                pi += 1;
-                si += 1;
-            } else if pi < p.len() && p[pi] == b'*' {
-                star = Some(pi);
-                mark = si;
-                pi += 1;
-            } else if let Some(st) = star {
-                pi = st + 1;
-                mark += 1;
-                si = mark;
-            } else {
-                return false;
-            }
-        }
-        while pi < p.len() && p[pi] == b'*' {
-            pi += 1;
-        }
-        pi == p.len()
-    }
-    fn rec(p: &[&str], s: &[&str]) -> bool {
-        match p.first() {
-            None => s.is_empty(),
-            Some(&"**") => (0..=s.len()).any(|i| rec(&p[1..], &s[i..])),
-            Some(seg) => {
-                !s.is_empty() && seg_match(seg.as_bytes(), s[0].as_bytes()) && rec(&p[1..], &s[1..])
-            }
-        }
-    }
-    let p = segs(pattern);
-    let s = segs(path);
-    if !pattern.contains('/') {
-        return s
-            .last()
-            .is_some_and(|name| seg_match(pattern.as_bytes(), name.as_bytes()));
-    }
-    rec(&p, &s)
 }
 
 pub fn resolve_binary(binary: &Path) -> Option<PathBuf> {
@@ -1070,15 +1027,19 @@ mod tests {
         assert!(parse_size("1GB").is_err());
     }
     #[test]
-    fn globs() {
-        assert!(glob_match(".env*", "config/.env.local"));
-        assert!(glob_match("db/migrate/**", "db/migrate/2024/x.rb"));
-        assert!(glob_match("**/*.pem", "a/b/c.pem"));
-        assert!(glob_match("*.pem", "c.pem"));
-        assert!(!glob_match("db/*.rb", "db/migrate/x.rb"));
-        assert!(glob_match("src/*.rs", "src/main.rs"));
-        assert!(!glob_match("src/?.rs", "src/ab.rs"));
+    fn the_globs_of_a_repository_are_bounded() {
+        let valid = |count: usize, length: usize| {
+            let protected_paths = vec!["*".repeat(length); count];
+            let config = ProjectConfig {
+                protected_paths,
+                ..ProjectConfig::default()
+            };
+            config.validate().is_ok()
+        };
+        assert!(valid(256, 64) && !valid(257, 1));
+        assert!(valid(32, 512) && !valid(33, 512));
     }
+
     #[test]
     fn unchecked_shell_strings_and_unknown_gates_are_rejected() {
         let p: ProjectConfig = toml::from_str("[gates]\nfull='missing'").unwrap();

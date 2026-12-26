@@ -870,4 +870,28 @@ mod tests {
         assert_eq!(status.code(), Some(3));
         assert!(!uncertain);
     }
+    #[tokio::test]
+    async fn a_worker_that_ignores_the_first_signal_is_killed_with_its_group() {
+        use std::os::unix::process::ExitStatusExt;
+        let mut child = tokio::process::Command::new("/bin/sh")
+            .args(["-c", "trap '' TERM; sleep 60 & echo $!; wait"])
+            .stdout(std::process::Stdio::piped())
+            .process_group(0)
+            .spawn()
+            .unwrap();
+        let expected = identity(child.id().unwrap()).unwrap();
+        let mut line = String::new();
+        let mut stdout = BufReader::new(child.stdout.take().unwrap());
+        stdout.read_line(&mut line).await.unwrap();
+        let (status, uncertain) = stop_child(&mut child, &expected).await.unwrap();
+        assert_eq!(status.signal(), Some(9));
+        assert!(!uncertain);
+        // The group is gone when the last process that holds the pipe is.
+        let end = tokio::time::timeout(Duration::from_secs(5), stdout.read_line(&mut line));
+        assert_eq!(
+            end.await.unwrap().unwrap(),
+            0,
+            "the descendant is still running"
+        );
+    }
 }

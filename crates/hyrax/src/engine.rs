@@ -775,6 +775,7 @@ fn sanitized_diff(
 ) -> Result<Vec<DiffFile>> {
     let mut used = 0;
     let mut out = Vec::new();
+    let mut secret = snapshot::secret_paths(&limits.exclude);
     for (status, path) in git::diff_names(project, base, head)? {
         let Ok(path) = String::from_utf8(path) else {
             continue;
@@ -788,7 +789,7 @@ fn sanitized_diff(
         if crate::redaction::contains(path.as_bytes(), &limits.secrets) {
             file.path = crate::redaction::text(&path, limits.secrets.clone())?;
             file.omitted = Some("configured secret in path (semantically redacted)".into());
-        } else if snapshot::is_secret_path(&path, &limits.exclude) {
+        } else if secret.matches(&path) {
             file.omitted = Some("secret path policy".into());
         } else if status != 'D' && !manifest.contains(&path) {
             file.omitted = Some("not in the sanitised snapshot".into());

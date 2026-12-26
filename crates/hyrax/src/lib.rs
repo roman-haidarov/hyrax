@@ -15,6 +15,7 @@ pub mod egress;
 pub mod engine;
 pub mod feedback;
 pub mod git;
+pub mod glob;
 pub mod init;
 pub mod parser;
 pub mod process;
